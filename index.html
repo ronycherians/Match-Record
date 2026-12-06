@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Match Record Sheet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: the umpire's printed match record, made tappable — exact, calm, readable at the boundary.
+   IDEA: the A4 duplex match sheet: navy page heads, pale-blue section bars, ruled rows and tick boxes.
+   PICTURE: the sheet itself — bowler tick grids and dismissal rows are the working surface.
+   COLOUR and TYPE: sheet navy #163a5c, pale bar #e3edf5, ink on white; one red for rule breaches; Barlow + Barlow Condensed figures.
+   LAYOUT: sticky page tabs; panels in two columns on desktop like the duplex pages, one column on phones. */
+:root{color-scheme:light dark;--bg:light-dark(#eef2f6,#0c131b);--card:light-dark(#fff,#121c27);--ink:light-dark(#14202c,#e4ebf2);--mut:light-dark(#5b6878,#93a3b5);--line:light-dark(#c9d5e1,#2a3a4c);--navy:#163a5c;--bar:light-dark(#e3edf5,#1b2c3e);--barink:light-dark(#163a5c,#b9d3ee);--red:#c42b3a;--ok:#1f7a4d;--tick:light-dark(#163a5c,#4d8cc9)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:"Barlow Condensed",Barlow,sans-serif}
+h1,h2,h3{margin:0;line-height:1.1}
+button,select,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid #f0b429;outline-offset:2px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--navy);color:#fff;padding:10px max(4vw,12px);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.top h1{font-size:24px;letter-spacing:.02em;margin-inline-end:auto}
+.top h1 small{display:block;font:500 13px Barlow;opacity:.8;letter-spacing:0}
+.tb{display:flex;gap:6px;flex-wrap:wrap}
+.tb button,.navb{border:1px solid rgba(255,255,255,.4);background:transparent;color:#fff;border-radius:8px;padding:8px 12px;min-height:40px;font-weight:600}
+.nav{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);display:flex;gap:6px;overflow-x:auto;padding:8px max(4vw,12px)}
+.nav a{flex:none;text-decoration:none;color:var(--barink);background:var(--bar);border-radius:999px;padding:7px 12px;font-weight:600;font-size:14px;white-space:nowrap}
+.wrap{max-width:1240px;margin:0 auto;padding:14px max(4vw,12px) 90px}
+.pages{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+@media(min-width:980px){.pages{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.pg{background:var(--card);border:1px solid var(--line);border-radius:6px;overflow:hidden;scroll-margin-top:64px;display:flex;flex-direction:column}
+.ph{background:var(--navy);color:#fff;padding:14px 16px}
+.ph h2{font-size:26px;letter-spacing:.02em;text-transform:uppercase}
+.ph p{margin:2px 0 0;font-size:13px;opacity:.85}
+.pb{padding:14px 16px;flex:1}
+.bar{background:var(--bar);color:var(--barink);font-weight:700;font-size:14px;text-transform:uppercase;letter-spacing:.03em;padding:8px 10px;border-radius:3px;margin:14px 0 8px}
+.bar:first-child{margin-top:0}
+.pf{border-top:1px solid var(--line);padding:8px 16px;font-size:12px;color:var(--mut);display:flex;justify-content:space-between}
+.kv{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:6px 10px;align-items:center;font-size:15px}
+.kv>b{font-weight:600}
+input.ln,select.ln,textarea.ln{border:0;border-bottom:1px solid var(--line);background:transparent;padding:7px 2px;min-height:40px;width:100%;font-size:16px;border-radius:0}
+input.ln:focus,select.ln:focus,textarea.ln:focus{border-bottom-color:var(--navy);outline:none;background:var(--bar)}
+textarea.ln{border:1px solid var(--line);border-radius:4px;min-height:200px;padding:8px}
+ul.g{margin:0;padding:0;list-style:none;font-size:15px}
+ul.g li{padding:6px 2px;border-bottom:1px dashed var(--line)}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:8px 14px;min-height:42px;font-weight:600}
+.btn.pri{background:var(--navy);border-color:var(--navy);color:#fff}
+.btn.sm{min-height:34px;padding:4px 10px;font-size:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.mut{color:var(--mut)}.small{font-size:13.5px}
+.flag{color:var(--red);font-weight:600;font-size:13.5px}
+.okk{color:var(--ok);font-weight:600;font-size:13.5px}
+.pill{display:inline-block;background:var(--bar);color:var(--barink);border-radius:999px;padding:2px 9px;font-size:13px;font-weight:600;margin:2px 2px 2px 0}
+.pill.r{background:var(--red);color:#fff}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-weight:600;z-index:30;max-width:92vw;text-align:center}
+</style>
+<header class="top">
+ <h1 id="ttl">Match Record<small id="sub">Cricket North 2026-27 · all formats · saves on this device</small></h1>
+ <div class="tb"><button data-a="list">Matches</button><button data-a="newm">+ New</button><button data-a="print">Print</button></div>
+</header>
+<nav class="nav" id="nav"></nav>
+
+<style>
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{border:1px solid var(--line);padding:4px 6px;text-align:left;vertical-align:middle}
+th{background:var(--bar);color:var(--barink);font-size:12.5px;font-weight:700;white-space:nowrap}
+td.c,th.c{text-align:center}
+td input,td select{border:0;background:transparent;width:100%;min-height:38px;font-size:15px;padding:2px}
+td input:focus,td select:focus{outline:2px solid var(--navy);background:var(--bar)}
+.bn{display:flex;align-items:center;gap:6px}
+.bn b{font-weight:600}
+.bn select{width:auto;min-height:30px;font-size:13px;border:1px solid var(--line);border-radius:6px;padding:0 4px}
+.boxes{display:flex;flex-wrap:wrap;gap:4px}
+.bx{width:36px;height:36px;border:1.5px solid var(--line);border-radius:5px;background:var(--card);display:grid;place-items:center;font:700 13px "Barlow Condensed";padding:0;color:var(--card)}
+.bx.on{background:var(--tick);border-color:var(--tick);color:#fff}
+.bx.on.mx{outline:2px solid var(--red);outline-offset:1px}
+.bx.next:hover{border-color:var(--tick)}
+.bx.off{opacity:.35}
+.tot{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:6px 14px;margin-top:12px;font-size:15px}
+.tot label{display:grid;gap:0;font-weight:600;font-size:13px;color:var(--mut)}
+.tot input{font-weight:700;font-size:18px;color:var(--ink)}
+.brs{border:1px solid var(--line);border-radius:4px}
+.brh,.br{display:grid;grid-template-columns:2.2em minmax(0,1.4fr) 9.5em 5em minmax(0,1.6fr) 4em;align-items:center}
+.brh{background:var(--bar);color:var(--barink);font-size:12.5px;font-weight:700}
+.brh>*,.br>*{padding:4px 6px;border-right:1px solid var(--line)}
+.br{border-top:1px solid var(--line);min-height:46px}
+.br input,.br select{border:0;background:transparent;width:100%;min-height:36px;font-size:15px;padding:2px}
+.br input:focus,.br select:focus{outline:2px solid var(--navy);background:var(--bar)}
+.br .tm{display:flex;align-items:center;gap:2px}
+.br .nm{font-weight:600}
+@media(max-width:640px){.brh{display:none}.br{grid-template-columns:2em minmax(0,1fr) 4.5em;grid-template-areas:"no nm r" "no tm ob" "no how how";padding:4px 0}
+ .br>*{border:0;padding:2px 6px}.br .no{grid-area:no;align-self:start;padding-top:8px}.br .nm{grid-area:nm}.br .tm{grid-area:tm}.br .ob{grid-area:ob}.br .how{grid-area:how}.br .rr{grid-area:r}
+ .br input,.br select{border-bottom:1px solid var(--line)}.br .rr input::placeholder,.br .ob input::placeholder{color:var(--mut)}}
+.now{border:1px solid var(--line);background:var(--bar);color:var(--barink);border-radius:6px;font-size:12px;font-weight:700;padding:2px 6px;min-height:28px}
+.list{display:grid;gap:10px}
+.mi{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--card)}
+.fmts{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin:8px 0}
+.fmts button{text-align:left;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:10px;min-height:48px;font-weight:600}
+.fmts button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+@media(max-width:600px){.kv{grid-template-columns:7em minmax(0,1fr)}table{font-size:14px}.hs{display:none}}
+@media print{
+ .top,.nav,.btn,.now,.noprint{display:none!important}
+ body{background:#fff;color:#000}
+ .wrap{padding:0;max-width:none}
+ .pages{grid-template-columns:1fr 1fr;gap:8mm}
+ .pg{break-inside:avoid;border:0}
+ .bx{width:22px;height:22px}
+ @page{size:A4;margin:10mm}
+}
+</style>
+<main class="wrap" id="app"></main>
+<div id="toast" class="toast" hidden></div>
+
+<script>
+{
+/* ---------- Formats: NTCA 2026-27 Rules & By-Laws and CN HJL Handbook 2026-27 ---------- */
+const F={
+ od50:{name:"1st & 2nd Grade One-Day / GNC (50 overs)",overs:50,maxB:10,minB:5,mpo:3.9,minOv:25,extra:30,pp:'odi',drinks:[17,34],inns:1,age:true,pts:'gnc',
+  cond:['1st innings 10:30 am – 1:45 pm','Lunch 1:45 – 2:15 pm (30 minutes)','2nd innings 2:15 – 5:30 pm','Drinks after overs 17 and 34','Bowling: max 10 overs each; minimum 5 bowlers','50 overs in 195 min = 3.9 min/over','Rain: 25 overs a side minimum; play must start by 2:35 pm','Extra time: up to 30 min; latest finish 6:00 pm','Free hit after a no-ball; 2 short balls per over'],
+  field:['Overs 1–10: maximum 2 outside the circle','Overs 11–40: maximum 4 outside','Overs 41–50: maximum 5 outside','Max 5 fielders on the leg side','Rain-affected: phases and bowling limits revised (shown below)','DLS target: confirm in the PlayHQ scoring app','Post-match captains / umpires meeting within 15 min'],ref:'NTCA 2026-27 Rules pp. 23–35, 62–63'},
+ od40:{name:"3rd & 4th Grade One-Day (40 overs)",overs:40,maxB:8,minB:5,mpo:3.75,minOv:20,extra:0,pp:'odi40',drinks:[20],inns:1,age:true,pts:'gnc',
+  cond:['1st innings 10:30 am – 1:00 pm','Interval 1:00 – 1:30 pm','2nd innings 1:30 – 4:00 pm','Drinks after 20 overs','Bowling: max 8 overs each; minimum 5 bowlers','40 overs in 150 min = 3.75 min/over','Rain: 20 overs a side minimum; no extra time'],
+  field:['Overs 1–10: maximum 2 outside the circle (not reduced)','Overs 11–40: maximum 4 outside','Max 5 fielders on the leg side','Post-match captains / umpires meeting within 15 min'],ref:'NTCA 2026-27 Rules pp. 62–63'},
+ twoday:{name:"1st & 2nd Grade Two-Day",overs:null,maxB:null,minB:1,mpo:3.75,minOv:0,extra:30,pp:'none',drinks:[],inns:2,age:true,pts:'two',boxes:30,
+  cond:['10:30 am start · lunch 12:30–1:10 · tea 3:10–3:30 · stumps 5:30 (latest 6:00)','Daily target 96 overs; 3 overs allowance at a change of innings','Lost time: 1 over per 3.75 minutes','Team batting first must close after 120 overs','No free hit after a no-ball','Under-age daily limits: U19 18, U17 16, U15 12, U13 8 overs'],
+  field:['Laws of Cricket fielding (no circle restrictions)','Points: outright win 10, 1st-innings lead 4, tie on 1st innings 2, draw 1 each','Bonus: 0.01 per run, 0.2 per wicket'],ref:'NTCA 2026-27 Rules pp. 64–68'},
+ t20:{name:"CN Twenty/20 (men's grades)",overs:20,maxB:4,minB:5,mpo:3.75,minOv:5,extra:0,pp:'t20',drinks:[],inns:1,pts:'t20',
+  cond:['20 overs, 75 minutes per innings; 10 min interval','Bowling: max 4 overs each; minimum 5 bowlers','No drinks breaks; no extra time','Minimum 5 overs a side (10 in finals)','Free hit after a no-ball; 2 short balls per over','Incoming batter ready within 90 seconds'],
+  field:['Overs 1–4: maximum 2 outside the circle','2 floating powerplay overs chosen by batters (overs 11–18), else overs 19–20','Other overs: maximum 5 outside','Reduced 2nd innings target: average rate × overs + 1 run per over lost','Tie: Super Over'],ref:'NTCA 2026-27 Rules pp. 69–77'},
+ wt20:{name:"Female GNC / Women's T20",overs:20,maxB:4,minB:5,mpo:3.75,minOv:10,extra:0,pp:'t20',drinks:[],inns:1,pts:'t20',
+  cond:['12 players: 11 bat, 12 can bowl, 11 on field','Max 8 balls an over in overs 1–18; overs 19–20 need 6 legal balls','Bowling: max 4 overs each','No drinks breaks; 15 min interval','Minimum 10 overs a side'],
+  field:['Overs 1–4: maximum 2 outside','2 floating powerplay overs (overs 11–18)','Other overs: maximum 5 outside','Off-side wide: outside the 75 cm tramlines','DLS for interruptions; Super Over for ties'],ref:'NTCA 2026-27 Rules pp. 39–48, 78'},
+ o40:{name:"Over 40s Twenty/20",overs:20,maxB:4,minB:1,mpo:3.75,minOv:10,extra:0,pp:'none',drinks:[],inns:1,pts:'t20',
+  cond:['Up to 12 players; innings closes at the 10th wicket','Batters retire at 40 runs; may return when all have batted','Two 75-minute sessions with a 10 min interval','Max 3 players aged 35–39 (not 1st/2nd grade last 2 seasons)'],
+  field:['Max 5 fielders on the leg side','1 short-pitched ball per over','Free hit after a no-ball','Reduced 2nd innings: average rate × overs + 1 per over lost'],ref:'NTCA 2026-27 Rules pp. 79–84'},
+ u12:{name:"U12 Stage 1 (20 overs, 7-a-side)",overs:20,maxB:4,minB:7,mpo:3.75,minOv:10,extra:0,pp:'none',drinks:[],inns:1,unl:4,ret:'17 balls',pts:'none',
+  cond:['4:30 – 7:30 pm · break 5:55–6:05','6 balls an over including wides and no-balls (not re-bowled)','Batters retire after 17 balls (24/20/17/15/13 for 5–9 players)','All players bowl; U11 2-over spells, U12 4-over spells','16 m pitch; 40 m boundary; all overs from one end'],
+  field:['Unlimited dismissals: 4 runs to the opposition per wicket lost','No LBW','No fielders within 15 m of the batter','2 keepers × 10 overs each','Batters swap ends after a dismissal'],ref:'CN HJL Handbook 2026-27 pp. 4–9'},
+ u14d1:{name:"U14 Stage 2 Div 1 (25 overs, 9-a-side)",overs:25,maxB:4,minB:7,mpo:3.75,minOv:10,extra:0,pp:'none',drinks:[],inns:1,ret:'25 balls',pts:'none',
+  cond:['Monday 4:30 – 8:00 pm · break 6:10–6:20','Max 8 balls an over; last over needs 6 legal balls','Batters retire after 25 balls; wides/no-balls count as faced','Innings closes at 8 wickets','All players bowl; U11 2-over, U12/U13 4-over spells'],
+  field:['Change bowling ends and keepers after 10 overs','No fielders within 10 m (except slips, gully, keeper)','No LBW unless no shot offered (warning first)'],ref:'CN HJL Handbook 2026-27 pp. 10–14'},
+ u14d2:{name:"U14 Stage 2 Div 2 (20 overs, 9-a-side)",overs:20,maxB:4,minB:7,mpo:3.75,minOv:10,extra:0,pp:'none',drinks:[],inns:1,ret:'20 balls',pts:'none',
+  cond:['Friday 4:30 – 7:30 pm · break 5:55–6:05','Max 8 balls an over; last over needs 6 legal balls','Batters retire after 20 balls','Innings closes at 8 wickets','All players bowl'],
+  field:['Change ends after 10 overs','No fielders within 10 m (except slips, gully, keeper)','No LBW unless no shot offered'],ref:'CN HJL Handbook 2026-27 pp. 10–14'},
+ u16d1:{name:"U16 Stage 3 Div 1 (25 overs)",overs:25,maxB:5,minB:5,mpo:3.75,minOv:10,extra:0,pp:'none',drinks:[],inns:1,ret:'50 runs or 60 balls',pts:'jun',
+  cond:['Friday 4:30 – 8:00 pm · break 6:10–6:20','Bowling: max 5 overs each; minimum 5 bowlers','Wides and no-balls re-bowled','Retire at 50 runs or 60 balls','Change ends after 15 overs'],
+  field:['No fielders within 10 m (except slips, gully, keeper)','Normal LBW','Points: win 4, tie/washout 2'],ref:'CN HJL Handbook 2026-27 pp. 15–19'},
+ u16d2:{name:"U16 Stage 3 Div 2 (T20)",overs:20,maxB:4,minB:5,mpo:3.75,minOv:10,extra:0,pp:'none',drinks:[],inns:1,ret:'50 runs or 60 balls',pts:'jun',
+  cond:['Friday 4:30 – 7:30 pm · break 5:55–6:05','Bowling: max 4 overs each; minimum 5 bowlers','Retire at 50 runs or 60 balls'],
+  field:['No fielders within 10 m (except slips, gully, keeper)','Normal LBW','Points: win 4, tie/washout 2'],ref:'CN HJL Handbook 2026-27 pp. 15–19'},
+ u16_40:{name:"U16 40-over (two weeks)",overs:40,maxB:6,minB:5,mpo:3.75,minOv:20,extra:0,pp:'none',drinks:[],inns:1,ret:'50 runs or 60 balls',pts:'jun',
+  cond:['Friday 4:30 – 8:00 pm over two weeks','Bowling: max 6 overs each; minimum 5 bowlers','Change ends after 20 overs','If Team A is out after 30 overs, play closes for the day','Drinks on field, max 5 minutes'],
+  field:['No fielders within 10 m (except slips, gully, keeper)','Unlimited replacements between week 1 and 2','Points: win 4, tie/washout 2'],ref:'CN HJL Handbook 2026-27 pp. 20–23'},
+ fdl:{name:"Female Development League T20 (9-a-side)",overs:20,maxB:4,minB:7,mpo:3.75,minOv:10,extra:0,pp:'none',drinks:[],inns:1,ret:'20 balls',pts:'none',
+  cond:['Monday 4:30 – 6:40 pm · break 5:30–5:40','Max 8 balls an over; last over needs 6 legal balls','Batters retire at 20 balls; max 9 bat','Max 4 overs each; with 9 or fewer all must bowl','18 m pitch; each team provides an umpire'],
+  field:['No fielders within 10 m; max 5 on the leg side','Normal LBW','Team batting second may bat its full 20 overs'],ref:'CN HJL Handbook 2026-27 pp. 24–28'},
+ gu14:{name:"Girls U14 Stage 1 (16 overs, 7-a-side)",overs:16,maxB:3,minB:1,mpo:3.75,minOv:8,extra:0,pp:'none',drinks:[],inns:1,unl:4,ret:'14 balls',pts:'none',
+  cond:['Wednesday 4:30 – 6:30 pm','6 balls an over regardless of no-balls','No wides; no-ball = 2 runs plus runs scored','Batters retire after 14 balls (last batter 12)','Max 3 overs per bowler; all overs from one end'],
+  field:['Unlimited dismissals: 4 runs to the opposition per wicket','No LBW','No fielders within 15 m; max 5 on the leg side'],ref:'CN HJL Handbook 2026-27 pp. 29–34'}
+};
+const AGE={'':null,U19:[6,10],U17:[6,10],U15:[5,10],U13:[4,8]}; // [max spell, max one-day overs]
+const AGE2={U19:18,U17:16,U15:12,U13:8}; // two-day daily
+const HOW=['','bowled','caught','lbw','run out','stumped','hit wicket','retired out','obstructing the field','hit the ball twice','timed out','not out','retired not out','retired hurt','did not bat'];
+const CREDIT=['bowled','caught','lbw','stumped','hit wicket'];
+const OUTISH=h=>h&&!['not out','retired not out','retired hurt','did not bat'].includes(h);
+const P1=[5,5,6,6,6,6,6,7,7,7,7,7,8,8,8,8,8,9,9,9,9,9,10,10,10,10],P3=[5,5,5,5,6,6,6,6,6,7,7,7,7,7,8,8,8,8,8,9,9,9,9,9,10,10];
+const SAMPLE={fmt:'od50',grade:"Men's Second Grade",home:"Riverside",hs:'RIV',away:"Mowbray",as:'MOW',venue:'Windsor Park (TAS)',date:'2026-12-05',start:'10:30',ump:'Peter Griffin / Rony Cherian Mathew',
+ A:['Amritpal Singh','Connor Sheppard','Harry Procter','Jacob Midson (c)','Kyle Clark','Nathan Greene','Ramesh Sundra (c)','Sam Procter','Tharindu Madusanka','fletcher reid','oliver house'],
+ B:['Bailey Morton','Ben Sharp','Jackson OToole','Jonty Nicolson','Justin Reeves','Lochie Jarman','Rohan Pooley','Shaun Muller','William Dakin','Zachary Cooke','jason snare']};
+
+/* ---------- Storage ---------- */
+const KEY='cnMatchRecord.v1';let DB={m:{},cur:null},ok=true;
+try{const r=localStorage.getItem(KEY);if(r)DB=JSON.parse(r)}catch(e){ok=false}
+const save=()=>{const m=M();if(m)m.updated=Date.now();try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){ok=false}};
+const M=()=>DB.m[DB.cur];
+let view=DB.cur?'sheet':'list',pick=null,confirmDel=null;
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nowHM=()=>{const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const diff=(a,b)=>{if(!a||!b)return 0;const[x,y]=a.split(':').map(Number),[p,q]=b.split(':').map(Number);return Math.max(0,p*60+q-x*60-y)};
+const fmtDate=d=>{if(!d)return'';const[y,mo,da]=d.split('-').map(Number);return new Date(y,mo-1,da).toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short',year:'numeric'})};
+const toast=t=>{const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>e.hidden=true,2600)};
+const opp=s=>s==='A'?'B':'A';
+
+/* ---------- Model ---------- */
+const blankInn=n=>({ovs:[],bats:Array.from({length:n},()=>({time:'',ob:'',how:'',bw:'',f:'',r:'',outs:''})),total:'',wk:'',oversTxt:'',start:'',finish:'',rev:'',target:'',par:'',time:''});
+function newMatch(fk,src){const R=F[fk];const s=src||{grade:'',home:'',hs:'',away:'',as:'',venue:'',date:today(),start:'',ump:'',A:[],B:[]};
+ const id='m'+Date.now();
+ const m={id,fmt:fk,created:Date.now(),meta:{grade:s.grade,home:s.home,hs:s.hs,away:s.away,as:s.as,venue:s.venue,date:s.date,start:s.start,ump:s.ump,scorer:''},
+  pl:{A:s.A.map(n=>({n,age:''})),B:s.B.map(n=>({n,age:''}))},toss:{won:'',el:''},first:'A',
+  inn:{A:[],B:[]},rain:[{stop:'',res:'',lost:'',at:'',sc:'',wk:''},{stop:'',res:'',lost:'',at:'',sc:'',wk:''}],inc:['','','','','','',''],result:''};
+ fixInns(m);DB.m[id]=m;DB.cur=id;save();view='sheet';render()}
+function fixInns(m){const R=F[m.fmt];for(const s of['A','B']){while(m.inn[s].length<R.inns)m.inn[s].push(blankInn(m.pl[s].length));for(const inn of m.inn[s]){while(inn.bats.length<m.pl[s].length)inn.bats.push({time:'',ob:'',how:'',bw:'',f:'',r:'',outs:''})}}}
+const tname=(m,s)=>(s==='A'?m.meta.home:m.meta.away)||(s==='A'?'Home':'Away');
+const tshort=(m,s)=>((s==='A'?m.meta.hs:m.meta.as)||tname(m,s).slice(0,3)).toUpperCase();
+function innNo(m,s,k){const R=F[m.fmt];if(R.inns===1)return s===m.first?1:2;return k===0?(s===m.first?1:2):(s===m.first?3:4)}
+function maxOv(m,s,k){const R=F[m.fmt];const r=+m.inn[s][k].rev;return r||R.overs}
+function quota(m,n){const R=F[m.fmt];if(!R.maxB)return{max:Infinity};if(n>=R.overs)return{max:R.maxB};const per=Math.floor(n/5),ex=n%5;return{max:Math.min(R.maxB,per+(ex?1:0)),top:ex,per}}
+function phases(m,n){const R=F[m.fmt];if(!n)return[];
+ if(R.pp==='odi'){let p1=10,p3=10;if(n<50&&n>=25){p1=P1[n-25];p3=P3[n-25]}else if(n<25){p1=Math.max(1,Math.round(n*.2));p3=Math.round(n*.2)}const p2=n-p1-p3;return[[1,p1,2],[p1+1,p1+p2,4],[p1+p2+1,n,5]]}
+ if(R.pp==='odi40')return[[1,Math.min(10,n),2],[11,n,4]];
+ if(R.pp==='t20'){const fx=n>=16?4:n>=14?3:n>=10?2:Math.floor(n/5),fl=n>=20?2:n>=11?1:0;return[[1,fx,2],['float',fl,2,Math.floor(n/2)+1,n-2],[fx+1,n,5]]}
+ return[]}
+function phaseText(ph){return ph.map(p=>p[0]==='float'?(p[1]?`${p[1]} floating over${p[1]>1?'s':''} (overs ${p[3]}–${p[4]}): max 2 out`:''):`Overs ${p[0]}–${p[1]}: max ${p[2]} out`).filter(Boolean)}
+function spells(ovs,b){const mine=ovs.map((o,i)=>o.b===b?i+1:0).filter(Boolean);const sp=[];for(const o of mine){const l=sp[sp.length-1];if(l&&o-l.end===2){l.end=o;l.n++}else sp.push({start:o,end:o,n:1})}return sp}
+function oversStr(inn){return inn.oversTxt||String(inn.ovs.length)}
+function wkCount(m,s,k){const inn=m.inn[s][k];if(F[m.fmt].unl)return inn.bats.reduce((a,b)=>a+(+b.outs||0),0);return inn.bats.filter(b=>OUTISH(b.how)).length}
+function wk(m,s,k){const inn=m.inn[s][k];return inn.wk!==''?+inn.wk:wkCount(m,s,k)}
+
+/* ---------- Result ---------- */
+function autoResult(m){const R=F[m.fmt];if(R.inns!==1)return'';
+ const a=m.first,b=opp(a),ia=m.inn[a][0],ib=m.inn[b][0];if(ia.total===''||ib.total==='')return'';
+ let ra=+ia.total,rb=+ib.total;const wa=wk(m,a,0),wb=wk(m,b,0);
+ if(R.unl){ra+=R.unl*wb;rb+=R.unl*wa}
+ const tgt=+ib.target;const maxW=(m.pl[b].length||11)-1;
+ if(tgt){if(rb>=tgt)return`${tname(m,b)} won by ${maxW-wb} wickets (DLS target ${tgt})`;if(rb===tgt-1)return'Match tied (DLS)';return`${tname(m,a)} won by ${tgt-1-rb} runs (DLS)`}
+ if(ra===rb)return'Match tied';
+ if(rb>ra)return R.unl?`${tname(m,b)} won by ${rb-ra} runs (adjusted scores ${ra} v ${rb})`:`${tname(m,b)} won by ${maxW-wb} wicket${maxW-wb===1?'':'s'}`;
+ return`${tname(m,a)} won by ${ra-rb} run${ra-rb===1?'':'s'}${R.unl?` (adjusted ${ra} v ${rb})`:''}`}
+function points(m){const R=F[m.fmt];const a=m.first,b=opp(a),ia=m.inn[a][0],ib=m.inn[b][0];
+ if(R.pts==='gnc'&&ia.total!==''&&ib.total!==''){const ra=+ia.total,rb=+ib.total;if(ra===rb)return`Tie: 4 points each`;
+  const n=ma=>+ma||R.overs;const ova=wk(m,a,0)>=10?maxOv(m,a,0):(+oversStr(ia)||maxOv(m,a,0)),ovb=wk(m,b,0)>=10?maxOv(m,b,0):(+oversStr(ib)||maxOv(m,b,0));
+  const rra=ra/ova,rrb=rb/ovb;let bon=0,w;
+  if(rb>ra){w=b;const q=rrb/rra;bon=q>=2?2:q>=1.25?1:0}else{w=a;const p=rb/ra;bon=p<=.5?2:p<=.8?1:0;const q=rra/rrb;bon=Math.max(bon,q>=2?2:q>=1.25?1:0)}
+  return`${tname(m,w)}: 8 points + ${bon} bonus (suggested — check run rates)`}
+ if(R.pts==='t20')return'T20: win 2, tie/washout 1 (separate T20 ladder)';
+ if(R.pts==='jun')return'Win 4 · tie/washout 2 · loss 0';
+ if(R.pts==='two')return'Outright 10 · 1st-innings lead 4 · draw 1 each · bonus 0.01/run, 0.2/wicket';
+ return'No points or ladder — enter results in PlayHQ'}
+
+/* ---------- Views ---------- */
+function vList(){const list=Object.values(DB.m).sort((a,b)=>b.updated-a.updated);
+ return`${ok?'':'<p class="flag">This browser is blocking storage — use Copy match file to keep a backup.</p>'}
+ <section class="pg"><div class="ph"><h2>Match records</h2><p>Every entry saves on this device as you type</p></div><div class="pb">
+ ${list.length?`<div class="list">${list.map(m=>`<div class="mi"><div><b>${esc(tname(m,'A'))} v ${esc(tname(m,'B'))}</b><div class="small mut">${esc(m.meta.grade||F[m.fmt].name)} · ${esc(m.meta.venue)} · ${esc(fmtDate(m.meta.date))}</div><div class="small">${esc(m.result||autoResult(m)||'')}</div></div>
+  <div class="row"><button class="btn pri" data-a="open" data-id="${m.id}">Open</button><button class="btn" data-a="del" data-id="${m.id}">${confirmDel===m.id?'Confirm delete':'Delete'}</button></div></div>`).join('')}</div>`:'<p>No match records yet.</p>'}
+ <div class="row" style="margin-top:14px"><button class="btn pri" data-a="newm">New match record</button><button class="btn" data-a="sample">Load Riverside v Mowbray (5 Dec)</button><button class="btn" data-a="imp">Import match file</button></div>
+ <div id="impbox" hidden style="margin-top:10px"><input type="file" id="impf" accept=".json,application/json"><textarea class="ln" id="impt" placeholder="…or paste a copied match file here"></textarea><button class="btn pri" data-a="impgo">Import</button></div></div></section>`}
+function vNew(){return`<section class="pg"><div class="ph"><h2>New match record</h2><p>Choose the competition format — rules and limits load with it</p></div><div class="pb">
+ <div class="fmts">${Object.entries(F).map(([k,f])=>`<button class="${pick===k?'on':''}" data-a="pick" data-k="${k}">${esc(f.name)}</button>`).join('')}</div>
+ <div class="row"><button class="btn pri" data-a="create" ${pick?'':'disabled'}>Create blank sheet</button><button class="btn" data-a="list">Cancel</button></div></div></section>`}
+const pf=(m,n)=>`<div class="pf"><span>${esc(m.meta.ump.split('/').pop()?.trim()||'')}${m.meta.date?' | '+esc(fmtDate(m.meta.date)):''}</span><span>${n}</span></div>`;
+const inp=(path,v,attr='')=>`<input class="ln" data-p="${path}" value="${esc(v)}" ${attr}>`;
+function pgRecord(m){const R=F[m.fmt],a=m.first,b=opp(a);
+ const sc=s=>m.inn[s].map((inn,k)=>inn.total!==''?`${inn.total}/${wk(m,s,k)} (${oversStr(inn)} ov)`:'').filter(Boolean).join(' & ');
+ return`<section class="pg" id="record"><div class="ph"><h2>Match record</h2><p>Cricket North | ${esc(m.meta.grade||R.name)}</p></div><div class="pb">
+ <div class="bar">Today's fixture</div><div class="kv">
+ <b>Grade</b>${inp('meta.grade',m.meta.grade,'placeholder="e.g. Men\'s Second Grade"')}
+ <b>Home</b><div class="row" style="flex-wrap:nowrap">${inp('meta.home',m.meta.home,'placeholder="Home team"')}<input class="ln" style="width:5em" maxlength="4" data-p="meta.hs" value="${esc(m.meta.hs)}" placeholder="RIV"></div>
+ <b>Away</b><div class="row" style="flex-wrap:nowrap">${inp('meta.away',m.meta.away,'placeholder="Away team"')}<input class="ln" style="width:5em" maxlength="4" data-p="meta.as" value="${esc(m.meta.as)}" placeholder="MOW"></div>
+ <b>Venue</b>${inp('meta.venue',m.meta.venue)}<b>Date</b>${inp('meta.date',m.meta.date,'type="date"')}<b>Start</b>${inp('meta.start',m.meta.start,'type="time"')}
+ <b>Format</b><select class="ln" data-p="fmt">${Object.entries(F).map(([k,f])=>`<option value="${k}" ${k===m.fmt?'selected':''}>${esc(f.name)}</option>`).join('')}</select></div>
+ <div class="bar">Match officials &amp; toss</div><div class="kv">
+ <b>Umpires</b>${inp('meta.ump',m.meta.ump,'placeholder="Umpire 1 / Umpire 2"')}<b>Scorer</b>${inp('meta.scorer',m.meta.scorer)}
+ <b>Toss won by</b><select class="ln" data-p="toss.won"><option value="">—</option><option value="A" ${m.toss.won==='A'?'selected':''}>${esc(tname(m,'A'))}</option><option value="B" ${m.toss.won==='B'?'selected':''}>${esc(tname(m,'B'))}</option></select>
+ <b>Elected to</b><select class="ln" data-p="toss.el"><option value="">—</option><option ${m.toss.el==='bat'?'selected':''} value="bat">Bat</option><option ${m.toss.el==='bowl'?'selected':''} value="bowl">Bowl</option></select>
+ <b>Batting first</b><select class="ln" data-p="first"><option value="A" ${a==='A'?'selected':''}>${esc(tname(m,'A'))}</option><option value="B" ${a==='B'?'selected':''}>${esc(tname(m,'B'))}</option></select>
+ <b>Bowling first</b><span>${esc(tname(m,b))}</span></div>
+ <div class="bar">Score / result</div><div class="kv"><b>${esc(tname(m,'A'))}</b><span class="num" style="font-size:22px">${esc(sc('A'))||'<span class="mut small">from the batters page</span>'}</span><b>${esc(tname(m,'B'))}</b><span class="num" style="font-size:22px">${esc(sc('B'))||'<span class="mut small">from the batters page</span>'}</span></div>
+ ${autoResult(m)?`<p style="margin:10px 0 0"><b>${esc(autoResult(m))}</b></p>`:''}</div>${pf(m,1)}</section>`}
+function pgGuide(m){const R=F[m.fmt];const ph=phaseText(phases(m,R.overs));
+ const revs=['A','B'].flatMap(s=>m.inn[s].map((inn,k)=>inn.rev?{s,k,n:+inn.rev}:null)).filter(Boolean);
+ return`<section class="pg" id="guide"><div class="ph"><h2>Match-day quick guide</h2><p>${esc(R.name)}</p></div><div class="pb">
+ <div class="bar">${R.overs?R.overs+'-over conditions':'Conditions'}</div><ul class="g">${R.cond.map(c=>`<li>${esc(c)}</li>`).join('')}${R.ret?`<li>Retirement: ${esc(R.ret)}</li>`:''}</ul>
+ <div class="bar">Fielding &amp; score checks</div><ul class="g">${[...ph,...R.field].map(c=>`<li>${esc(c)}</li>`).join('')}</ul>
+ ${revs.map(r=>{const q=quota(m,r.n);return`<div class="bar">Revised: ${esc(tshort(m,r.s))} innings ${r.n} overs</div><ul class="g">${phaseText(phases(m,r.n)).map(t=>`<li>${t}</li>`).join('')}<li>Bowling: ${q.max===Infinity?'no limit':q.top?`${q.top} × ${q.max} & ${5-q.top} × ${q.per} overs (max ${q.max} each)`:`max ${q.max} each`}</li></ul>`}).join('')}
+ <p class="small mut" style="margin-top:10px">Ref: ${esc(R.ref)}.</p></div>${pf(m,8)}</section>`}
+function pgTeams(m){return`<section class="pg" id="teams"><div class="ph"><h2>Nominated teams</h2><p>One player per line, in batting order · mark (c) and (wk)</p></div><div class="pb">
+ ${['A','B'].map(s=>`<div class="bar">${esc(tname(m,s))} | ${esc(tshort(m,s))}</div><textarea class="ln" data-team="${s}" rows="12">${esc(m.pl[s].map(p=>p.n).join('\n'))}</textarea>`).join('')}
+ <p class="small mut">Changes here update the bowler and batter pages.</p></div>${pf(m,2)}</section>`}
+function pgBowl(m,s,k){const R=F[m.fmt],bs=opp(s),inn=m.inn[bs][k],n=maxOv(m,bs,k),q=quota(m,n||0),last=inn.ovs[inn.ovs.length-1];
+ const boxes=R.maxB?Math.max(R.maxB,...m.pl[s].map((_,i)=>inn.ovs.filter(o=>o.b===i).length)):Math.max(R.boxes||30,...m.pl[s].map((_,i)=>inn.ovs.filter(o=>o.b===i).length+5));
+ const used=new Set(inn.ovs.map(o=>o.b)).size;
+ const flags=[];const at=inn.ovs.length;
+ if(R.drinks.includes(at)&&at)flags.push(`<span class="pill">Drinks due — ${at} overs bowled</span>`);
+ const ph=phases(m,n||0).find(p=>p[0]!=='float'&&at+1>=p[0]&&at+1<=p[1]);if(ph&&(!n||at<n))flags.push(`<span class="pill">Over ${at+1}: max ${ph[2]} outside the circle</span>`);
+ if(q.top){const atMax=m.pl[s].filter((_,i)=>inn.ovs.filter(o=>o.b===i).length>q.per).length;if(atMax>q.top)flags.push(`<span class="pill r">${atMax} bowlers past ${q.per} overs — only ${q.top} allowed</span>`)}
+ if(n&&at>=n)flags.push(`<span class="pill">Innings overs complete (${n})</span>`);
+ const rows=m.pl[s].map((p,i)=>{const mine=inn.ovs.map((o,j)=>o.b===i?j+1:0).filter(Boolean);const age=AGE[p.age];
+  let warn='';
+  if(age&&R.age){const sp=spells(inn.ovs,i),cur=sp[sp.length-1];
+   if(R.inns===1&&mine.length>age[1])warn=`Over ${p.age} limit of ${age[1]}`;
+   else if(R.inns===2&&mine.length>AGE2[p.age])warn=`Over ${p.age} daily limit of ${AGE2[p.age]}`;
+   else if(sp.some(x=>x.n>age[0]))warn=`Spell over ${age[0]} (${p.age})`;
+   else if(cur&&cur.n>=age[0]){const back=cur.end+2*cur.n+1;if(at+1<back)warn=`Rest — may bowl again from over ${back}`}}
+  const cells=Array.from({length:boxes},(_,j)=>{const ov=mine[j];const isLast=ov&&ov===at;const can=!ov&&j===mine.length;
+   return`<button class="bx ${ov?'on':''} ${ov&&j>=q.max?'mx':''} ${can?'next':''} ${!ov&&!can?'off':''}" data-a="tick" data-s="${s}" data-k="${k}" data-i="${i}" data-j="${j}" aria-label="${esc(p.n)} over ${j+1}${ov?', bowled as over '+ov:''}" title="${ov?'Innings over '+ov+(inn.ovs[ov-1].t?' at '+inn.ovs[ov-1].t:''):''}">${ov||''}</button>`}).join('');
+  return`<tr><td class="c">${i+1}</td><td><div class="bn"><b>${esc(p.n)}</b>${R.age?`<select data-age="${s}.${i}" aria-label="Age group">${Object.keys(AGE).map(a=>`<option ${p.age===a?'selected':''} value="${a}">${a||'Open'}</option>`).join('')}</select>`:''}</div>${warn?`<div class="flag">${warn}</div>`:''}<div class="boxes" style="margin-top:4px">${cells}</div></td><td class="c num" style="font-size:20px">${mine.length||''}</td></tr>`}).join('');
+ return`<section class="pg" id="bowl-${s}-${k}"><div class="ph"><h2>${esc(tname(m,s))} – bowlers${R.inns>1?' · innings '+innNo(m,bs,k):''}</h2><p>Tap the next box when each over is completed | ${q.max===Infinity?'no over limit':'max '+q.max+' per bowler'}</p></div><div class="pb">
+ <div class="row" style="justify-content:space-between"><span>Against: <b>${esc(tname(m,bs))}</b></span><button class="btn sm" data-a="undoov" data-s="${bs}" data-k="${k}" ${at?'':'disabled'}>Undo last over</button></div>
+ <div style="margin:6px 0">${flags.join('')}</div>
+ <div class="scroll"><table><thead><tr><th class="c">#</th><th>Bowler name · overs (box shows innings over no.)</th><th class="c">Ovs</th></tr></thead><tbody>${rows}</tbody></table></div>
+ <div class="tot"><label>Innings overs<input class="ln" value="${at}${inn.oversTxt?' ('+esc(inn.oversTxt)+')':''}" readonly></label><label>Bowlers used<input class="ln" value="${used}${R.minB>1?' of min '+R.minB:''}" readonly></label><label>Time${''}<div class="row" style="flex-wrap:nowrap">${inp(`inn.${bs}.${k}.time`,inn.time,'type="time"')}<button class="now" data-a="now" data-p="inn.${bs}.${k}.time">Now</button></div></label></div>
+ <p class="small mut">${R.unl||m.fmt==='gu14'?'Overs are 6 balls including extras.':'Wides/No-balls counted as extra balls.'} The previous over's bowler can't take the next over.</p></div>${pf(m,s===m.first?6:4)}</section>`}
+function pgBat(m,s,k){const R=F[m.fmt],inn=m.inn[s][k],o=m.pl[opp(s)],key=`inn.${s}.${k}`;
+ const bopts=v=>'<option value=""></option>'+o.map((p,i)=>`<option value="${i}" ${String(v)===String(i)?'selected':''}>${esc(p.n)}</option>`).join('');
+ const rows=m.pl[s].map((p,i)=>{const b=inn.bats[i],kk=`${key}.bats.${i}`;
+  const needB=CREDIT.includes(b.how),needF=['caught','run out','stumped'].includes(b.how);
+  return`<div class="br"><span class="no">${i+1}</span><span class="nm">${esc(p.n)}</span>
+  <span class="tm"><input data-p="${kk}.time" value="${esc(b.time)}" type="time" aria-label="Time out"><button class="now" data-a="out" data-s="${s}" data-k="${k}" data-i="${i}">Now</button></span>
+  <span class="ob"><input data-p="${kk}.ob" value="${esc(b.ob)}" inputmode="decimal" placeholder="ov.ball" aria-label="Over.ball"></span>
+  <span class="how">${R.unl?`<input data-p="${kk}.outs" value="${esc(b.outs)}" inputmode="numeric" placeholder="times dismissed" aria-label="Times dismissed">`:`<select data-p="${kk}.how" aria-label="How out">${HOW.map(h=>`<option value="${h}" ${b.how===h?'selected':''}>${h||'how out…'}</option>`).join('')}</select>
+   ${needB||needF?`<span class="row small" style="flex-wrap:nowrap;gap:4px">${needF?`<select data-p="${kk}.f" aria-label="Fielder">${bopts(b.f).replace('<option value=""></option>','<option value="">fielder</option>')}</select>`:''}${needB?`<select data-p="${kk}.bw" aria-label="Bowler">${bopts(b.bw).replace('<option value=""></option>','<option value="">bowler</option>')}</select>`:''}</span>`:''}`}</span>
+  <span class="rr"><input data-p="${kk}.r" value="${esc(b.r)}" inputmode="numeric" placeholder="runs" aria-label="Runs"></span></div>`}).join('');
+ return`<section class="pg" id="bat-${s}-${k}"><div class="ph"><h2>${esc(tname(m,s))} – batters${R.inns>1?' · innings '+innNo(m,s,k):''}</h2><p>Dismissal record | batting order to confirm${R.ret?' | retire at '+esc(R.ret):''}</p></div><div class="pb">
+ <p style="margin:0 0 8px">Opposition: <b>${esc(tname(m,opp(s)))}</b></p>
+ <div class="brs"><div class="brh"><span>No.</span><span>Batter / shirt</span><span>Time out</span><span>Over.ball</span><span>${R.unl?'Dismissals':'How out'}</span><span>Runs</span></div>${rows}</div>
+ <div class="tot"><label>Innings total${inp(key+'.total',inn.total,'inputmode="numeric"')}</label><label>Wickets${inp(key+'.wk',inn.wk,`inputmode="numeric" placeholder="${wkCount(m,s,k)}"`)}</label><label>Overs${inp(key+'.oversTxt',inn.oversTxt,`inputmode="decimal" placeholder="${inn.ovs.length}"`)}</label></div>
+ <div class="tot"><label>Start<div class="row" style="flex-wrap:nowrap">${inp(key+'.start',inn.start,'type="time"')}<button class="now" data-a="now" data-p="${key}.start">Now</button></div></label><label>Finish<div class="row" style="flex-wrap:nowrap">${inp(key+'.finish',inn.finish,'type="time"')}<button class="now" data-a="now" data-p="${key}.finish">Now</button></div></label><label>Innings No<input class="ln" value="${innNo(m,s,k)}" readonly></label></div>
+ ${R.unl?`<p class="small mut">Unlimited dismissals: ${R.unl} runs are added to the opposition for each wicket lost (${wkCount(m,s,k)} so far = ${R.unl*wkCount(m,s,k)} runs).</p>`:''}
+ <p class="small mut">Over.ball fills from the overs ticked when you tap Now — adjust the ball if needed. Wickets fill from How out unless you type a number.</p></div>${pf(m,s===m.first?3:5)}</section>`}
+function fowList(m){const out=[];for(const s of['A','B'])m.inn[s].forEach((inn,k)=>{let n=0;const rows=inn.bats.map((b,i)=>({b,i})).filter(x=>OUTISH(x.b.how)).sort((x,y)=>(parseFloat(x.b.ob)||99999)-(parseFloat(y.b.ob)||99999)||(x.b.time>y.b.time?1:-1));
+  rows.forEach(x=>{n++;out.push(`${tshort(m,s)}${F[m.fmt].inns>1?' inn '+innNo(m,s,k):''} ${n}: ${m.pl[s][x.i].n} — ${x.b.how}${x.b.ob?' at '+x.b.ob+' ov':''}${x.b.time?', '+x.b.time:''}`)})});return out}
+function rainCalc(m){const R=F[m.fmt];const c=m.calc||{lost:'',when:'1'};const lost=+c.lost||0;if(!R.overs)return`<p class="small">Two-day: 1 over lost per 3.75 minutes (${lost?Math.ceil(lost/3.75)+' overs':'—'}); up to 30 min may be made up each day and play may start up to 30 min early the next day.</p>`;
+ const net=Math.max(0,lost-(R.extra||0));const rate=c.when==='2'?R.mpo:R.mpo*2;const cut=net?Math.ceil(net/rate-1e-9):0;const n=Math.max(0,R.overs-cut);
+ const q=quota(m,n);const ok=n>=R.minOv;
+ return`<div class="kv" style="margin-top:6px"><b>Minutes lost</b><input class="ln" data-calc="lost" inputmode="numeric" value="${esc(c.lost)}">
+ <b>When</b><select class="ln" data-calc="when"><option value="1" ${c.when==='1'?'selected':''}>Before start / 1st innings</option><option value="2" ${c.when==='2'?'selected':''}>During 2nd innings</option></select></div>
+ ${lost?`<p style="margin:8px 0 4px"><b>${R.extra?`First ${R.extra} min from extra time. `:''}Reduce ${cut} over${cut===1?'':'s'}${c.when==='1'?' per side':''} → ${n} overs</b> <span class="${ok?'okk':'flag'}">${ok?'match still on':'below '+R.minOv+'-over minimum — no result'}</span></p>
+ <ul class="g">${phaseText(phases(m,n)).map(t=>`<li>${t}</li>`).join('')}<li>Bowling: ${q.max===Infinity?'no limit':q.top?`${q.top} × ${q.max} & ${5-q.top} × ${q.per} overs`:`max ${q.max} each`}</li></ul>
+ <div class="row noprint" style="margin-top:6px"><button class="btn sm pri" data-a="apply" data-n="${n}" data-w="${c.when}">Apply ${n} overs</button></div>`:''}
+ <p class="small mut">${c.when==='1'?`1 over per side for each whole or part ${(R.mpo*2).toFixed(2).replace(/0$/,'')} min lost`:`1 over for each whole or part ${R.mpo} min lost`}. Confirm with umpires; DLS target from PlayHQ.</p>`}
+function pgInt(m){const R=F[m.fmt],a=m.first,b=opp(a);const fow=fowList(m);
+ return`<section class="pg" id="int"><div class="ph"><h2>Interruptions &amp; wickets</h2><p>Use with scoring app | confirm DLS</p></div><div class="pb">
+ <div class="bar">Rain / delay log</div>
+ ${m.rain.map((r,i)=>`<div class="row small" style="margin-bottom:6px;gap:4px 10px">Stopped <input class="ln" style="width:7em" type="time" data-p="rain.${i}.stop" value="${esc(r.stop)}"> Resumed <input class="ln" style="width:7em" type="time" data-p="rain.${i}.res" value="${esc(r.res)}"> Lost <input class="ln" style="width:4em" inputmode="numeric" data-p="rain.${i}.lost" value="${esc(r.lost)}" placeholder="${diff(r.stop,r.res)||''}"> min</div>
+ <div class="row small" style="margin-bottom:10px;gap:4px 10px">At <input class="ln" style="width:4.5em" inputmode="decimal" data-p="rain.${i}.at" value="${esc(r.at)}"> overs; score <input class="ln" style="width:4.5em" inputmode="numeric" data-p="rain.${i}.sc" value="${esc(r.sc)}"> / <input class="ln" style="width:3em" inputmode="numeric" data-p="rain.${i}.wk" value="${esc(r.wk)}"> wickets</div>`).join('')}
+ <button class="btn sm noprint" data-a="addrain">Add another stoppage</button>
+ ${R.overs?`<div class="kv" style="margin-top:10px"><b>Revised overs</b><div class="row" style="flex-wrap:nowrap">${tshort(m,a)} ${inp(`inn.${a}.0.rev`,m.inn[a][0].rev,'inputmode="numeric" style="width:4em"')} ${tshort(m,b)} ${inp(`inn.${b}.0.rev`,m.inn[b][0].rev,'inputmode="numeric" style="width:4em"')}</div>
+ <b>Official DLS target</b>${inp(`inn.${b}.0.target`,m.inn[b][0].target,'inputmode="numeric"')}<b>Par at stop</b>${inp(`inn.${b}.0.par`,m.inn[b][0].par,'inputmode="numeric"')}</div>`:''}
+ ${['t20','o40'].includes(m.fmt)?`<button class="btn sm noprint" style="margin-top:6px" data-a="avg">Work out average-rate target (CN T20 rule)</button>`:''}
+ <div class="bar">Overs calculator</div>${rainCalc(m)}
+ <div class="bar">Fall of wickets / incidents</div>
+ ${fow.length?`<ul class="g">${fow.map(f=>`<li>${esc(f)}</li>`).join('')}</ul>`:'<p class="small mut">Wickets appear here from the batters pages, in over order.</p>'}
+ ${m.inc.map((t,i)=>`<div class="row" style="flex-wrap:nowrap"><span class="mut">${i+1}.</span>${inp('inc.'+i,t,'placeholder="Incident, yellow card, injury…"')}</div>`).join('')}
+ <div class="bar">Match result</div>${inp('result',m.result,`placeholder="${esc(autoResult(m)||'Result')}"`)}
+ ${autoResult(m)&&!m.result?`<p class="small">Calculated: <b>${esc(autoResult(m))}</b> <button class="btn sm noprint" data-a="useres">Use this</button></p>`:''}
+ <p class="small mut">${esc(points(m))}</p></div>${pf(m,7)}</section>`}
+function pgShare(m){return`<section class="pg noprint" id="share"><div class="ph"><h2>Share &amp; back up</h2><p>Move this record to another device or send the summary</p></div><div class="pb">
+ <div class="row"><button class="btn" data-a="copy" data-w="text">Copy summary</button><button class="btn" data-a="copy" data-w="json">Copy match file</button><button class="btn" data-a="dl">Download match file</button><button class="btn" data-a="print">Print / save PDF</button></div>
+ <textarea class="ln" id="copyout" hidden readonly style="margin-top:10px"></textarea>
+ <p class="small mut">Import a copied match file on another phone, tablet or computer from the Matches screen.</p></div></section>`}
+function vSheet(){const m=M();if(!m)return vList();fixInns(m);const R=F[m.fmt],a=m.first,b=opp(a);
+ const pages=[pgRecord(m),pgGuide(m),pgTeams(m),pgInt(m)];
+ for(let k=0;k<R.inns;k++){pages.push(pgBowl(m,a,k),pgBat(m,a,k),pgBowl(m,b,k),pgBat(m,b,k))}
+ const order=[pages[0],pages[1],pages[2],...pages.slice(4),pages[3],pgShare(m)];
+ return`<div class="pages">${order.join('')}</div>`}
+function nav(){const m=M();if(view!=='sheet'||!m){$('#nav').innerHTML='';return}const R=F[m.fmt];
+ const l=[['record','Record'],['guide','Rules'],['teams','Teams']];for(let k=0;k<R.inns;k++)for(const s of[m.first,opp(m.first)])l.push([`bowl-${opp(s)}-${k}`,`${tshort(m,s)}${R.inns>1?' '+(k+1):''} batting: ${tshort(m,opp(s))} bowlers`],[`bat-${s}-${k}`,`${tshort(m,s)}${R.inns>1?' '+(k+1):''} batters`]);
+ l.push(['int','Rain · FOW · Result'],['share','Share']);
+ $('#nav').innerHTML=l.map(([id,t])=>`<a href="#${id}">${esc(t)}</a>`).join('')}
+function render(){const m=M();$('#sub').textContent=m&&view==='sheet'?`${tname(m,'A')} v ${tname(m,'B')} · ${F[m.fmt].name}`:'Cricket North 2026-27 · all formats · saves on this device';
+ const y=scrollY;$('#app').innerHTML=view==='new'?vNew():view==='sheet'?vSheet():vList();nav();scrollTo(0,y)}
+
+/* ---------- Events ---------- */
+function setPath(o,p,v){const k=p.split('.');let t=o;for(let i=0;i<k.length-1;i++)t=t[k[i]];t[k[k.length-1]]=v}
+document.addEventListener('change',e=>{const t=e.target,m=M();if(!m)return;
+ if(t.dataset.p){setPath(m,t.dataset.p,t.value);if(t.dataset.p==='fmt'){fixInns(m)}save();render();return}
+ if(t.dataset.team){const s=t.dataset.team,names=t.value.split('\n').map(x=>x.trim()).filter(Boolean);m.pl[s]=names.map((n,i)=>({n,age:m.pl[s][i]?.age||''}));fixInns(m);save();render();return}
+ if(t.dataset.age){const[s,i]=t.dataset.age.split('.');m.pl[s][+i].age=t.value;save();render();return}
+ if(t.dataset.calc){m.calc=m.calc||{lost:'',when:'1'};m.calc[t.dataset.calc]=t.value;save();render();return}
+ if(t.id==='impf'){const r=new FileReader();r.onload=()=>{$('#impt').value=r.result};r.readAsText(t.files[0])}});
+document.addEventListener('input',e=>{const t=e.target,m=M();if(m&&t.dataset.p&&t.tagName==='INPUT'&&t.type!=='time'&&t.type!=='date'){setPath(m,t.dataset.p,t.value);save()}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const d=b.dataset,m=M();
+ switch(d.a){
+ case'list':view='list';confirmDel=null;render();break;
+ case'newm':view='new';pick=null;render();break;
+ case'pick':pick=d.k;render();break;
+ case'create':newMatch(pick);break;
+ case'sample':newMatch('od50',SAMPLE);break;
+ case'open':DB.cur=d.id;save();view='sheet';scrollTo(0,0);render();break;
+ case'del':if(confirmDel!==d.id){confirmDel=d.id;render();break}delete DB.m[d.id];if(DB.cur===d.id)DB.cur=null;confirmDel=null;save();render();break;
+ case'tick':{const R=F[m.fmt],bs=opp(d.s),k=+d.k,i=+d.i,j=+d.j,inn=m.inn[bs][k];const mine=inn.ovs.map((o,x)=>o.b===i?x+1:0).filter(Boolean);
+  if(j<mine.length){if(mine[j]===inn.ovs.length&&j===mine.length-1){inn.ovs.pop();save();render();toast('Over removed')}else toast('Only the most recent over can be removed — use Undo last over');break}
+  const n=maxOv(m,bs,k),q=quota(m,n||0),last=inn.ovs[inn.ovs.length-1];
+  if(n&&inn.ovs.length>=n){toast(`All ${n} overs have been bowled`);break}
+  if(last&&last.b===i){toast(`${m.pl[d.s][i].n} bowled the previous over — can't bowl consecutive overs`);break}
+  if(mine.length>=q.max){toast(`${m.pl[d.s][i].n} has reached the ${q.max}-over limit`);break}
+  inn.ovs.push({b:i,t:nowHM()});if(!inn.start&&inn.ovs.length===1)inn.start=inn.ovs[0].t;save();render();
+  const at=inn.ovs.length;if(F[m.fmt].drinks.includes(at))toast(`Drinks break — end of over ${at}`);else if(n&&at===n)toast('Innings overs complete');break}
+ case'undoov':{const inn=m.inn[d.s][+d.k];inn.ovs.pop();save();render();toast('Last over removed');break}
+ case'now':setPath(m,d.p,nowHM());save();render();break;
+ case'out':{const inn=m.inn[d.s][+d.k],b=inn.bats[+d.i],bo=m.inn[d.s][+d.k].ovs.length;b.time=nowHM();if(!b.ob)b.ob=bo+'.';save();render();toast('Time and over recorded — add the ball');break}
+ case'addrain':m.rain.push({stop:'',res:'',lost:'',at:'',sc:'',wk:''});save();render();break;
+ case'apply':{const n=+d.n,a=m.first,b2=opp(a);if(d.w==='1'){m.inn[a][0].rev=n;m.inn[b2][0].rev=n}else m.inn[b2][0].rev=n;save();render();toast('Revised overs applied — limits updated');break}
+ case'avg':{const a=m.first,b2=opp(a),A=m.inn[a][0],n1=+A.rev||F[m.fmt].overs,n2=+m.inn[b2][0].rev;if(A.total===''||!n2){toast('Enter the 1st innings total and revised overs first');break}const t=Math.floor(+A.total/n1*n2)+(n1-n2);m.inn[b2][0].target=t;save();render();toast('Target: '+t);break}
+ case'useres':m.result=autoResult(m);save();render();break;
+ case'print':try{window.print()}catch(x){toast('Printing is blocked here — it works once the page is hosted')}break;
+ case'copy':{const t=d.w==='json'?JSON.stringify(m):summary(m);const out=$('#copyout');navigator.clipboard.writeText(t).then(()=>toast('Copied'),()=>{out.hidden=false;out.value=t;out.select();toast('Select all and copy')});break}
+ case'dl':try{const bl=new Blob([JSON.stringify(m)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download=(tshort(m,'A')+'-v-'+tshort(m,'B')+'-'+(m.meta.date||'')).replace(/[^\w.-]/g,'_')+'.json';a.click();toast('If nothing downloads here, use Copy match file')}catch(x){toast('Use Copy match file')}break;
+ case'imp':$('#impbox').hidden=false;break;
+ case'impgo':try{const o=JSON.parse($('#impt').value);if(!o.pl||!o.inn)throw 0;o.id=DB.m[o.id]?'m'+Date.now():o.id;DB.m[o.id]=o;DB.cur=o.id;save();view='sheet';render();toast('Imported')}catch(x){toast('That is not a match file')}break;
+ }});
+function summary(m){const R=F[m.fmt],L=[`${tname(m,'A')} v ${tname(m,'B')}`,`${m.meta.grade||''} · ${R.name}`,`${m.meta.venue} · ${fmtDate(m.meta.date)} · start ${m.meta.start}`,`Umpires: ${m.meta.ump}`];
+ if(m.toss.won)L.push(`Toss: ${tname(m,m.toss.won)}, elected to ${m.toss.el}`);
+ for(const s of[m.first,opp(m.first)])m.inn[s].forEach((inn,k)=>{L.push('',`${tname(m,s)} innings ${innNo(m,s,k)}: ${inn.total||'—'}/${wk(m,s,k)} (${oversStr(inn)} ov) ${inn.start?'start '+inn.start:''} ${inn.finish?'finish '+inn.finish:''}`);
+  m.pl[s].forEach((p,i)=>{const b=inn.bats[i];if(b.how||b.r||b.outs)L.push(`  ${i+1}. ${p.n} — ${R.unl?(b.outs||0)+' dismissals':b.how}${b.r?' '+b.r:''}${b.ob?' @'+b.ob:''}${b.time?' '+b.time:''}`)});
+  const bow=m.pl[opp(s)].map((p,i)=>[p.n,inn.ovs.filter(o=>o.b===i).length]).filter(x=>x[1]);if(bow.length)L.push('  Bowling: '+bow.map(x=>x[0]+' '+x[1]).join(', '))});
+ const r=m.result||autoResult(m);if(r)L.push('','Result: '+r);return L.join('\n')}
+render();
+}
+</script>
+</body>
+</html>
