@@ -237,6 +237,68 @@ function points(m){const R=F[m.fmt];const a=m.first,b=opp(a),ia=m.inn[a][0],ib=m
  if(R.pts==='two')return'Outright 10 · 1st-innings lead 4 · draw 1 each · bonus 0.01/run, 0.2/wicket';
  return'No points or ladder — enter results in PlayHQ'}
 
+/* ---------- PlayHQ import ---------- */
+const PQ_KEYS=['Format','Grade','Venue','Date','Coaches','Umpires','Scorers','Round','Competition'];
+function pqClean(s){return s.replace(/[®©™⧉↗]/g,'').replace(/[‘’`]/g,"'").replace(/\s+/g,' ').trim()}
+function pqTitle(n){return /[a-z]/.test(n)?n:n.toLowerCase().replace(/\b\w/g,c=>c.toUpperCase())}
+function pqNames(t){const out=[];for(let tok of t.split(/[,;]/)){tok=tok.trim();if(!tok)continue;
+  const m=tok.match(/^([^A-Za-z(]{3,})\s*(.*)$/);if(m){out.push('Player (name hidden)');tok=m[2].trim();if(!tok)continue}
+  tok=tok.replace(/^[^A-Za-z]+/,'').replace(/[^A-Za-z)'.\-]+$/,'');if(tok.length>1)out.push(pqTitle(tok))}return out}
+function pqFormat(f,g){const s=(f+' '+g).toLowerCase();
+ if(/girls?\s*(u|under)\s*-?\s*14/.test(s))return'gu14';if(/development/.test(s))return'fdl';
+ if(/(u|under)\s*-?\s*12/.test(s))return'u12';if(/(u|under)\s*-?\s*14/.test(s))return/div(ision)?\s*2/.test(s)?'u14d2':'u14d1';
+ if(/(u|under)\s*-?\s*16/.test(s))return/40/.test(s)?'u16_40':/div(ision)?\s*2|t20/.test(s)?'u16d2':'u16d1';
+ if(/over\s*40|o40/.test(s))return'o40';if(/two|multi|2[- ]day/.test(s))return'twoday';
+ if(/t20|twenty/.test(s))return/women|female|girls/.test(s)?'wt20':'t20';
+ if(/women|female/.test(s))return'wt20';
+ if(/third|fourth|3rd|4th/.test(s))return'od40';return'od50'}
+function pqDate(t){const mo={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
+ const d=t.match(/(\d{1,2})\s+([A-Za-z]{3})[a-z]*\s+(\d{4})/),tm=t.match(/(\d{1,2}):(\d{2})\s*([AaPp][Mm])?/);const r={};
+ if(d&&mo[d[2].toLowerCase()])r.date=`${d[3]}-${String(mo[d[2].toLowerCase()]).padStart(2,'0')}-${d[1].padStart(2,'0')}`;
+ if(tm){let h=+tm[1];if(tm[3]){const pm=/p/i.test(tm[3]);if(pm&&h<12)h+=12;if(!pm&&h===12)h=0}r.start=String(h).padStart(2,'0')+':'+tm[2]}return r}
+function parsePlayHQ(info,teamsTxt){
+ if(teamsTxt==null){const sp=info.split(/^\s*teams\s*$/im);if(sp.length>1){info=sp[0];teamsTxt=sp.slice(1).join('\n')}else{const k=info.search(/\bTEAMS\b/);teamsTxt=k>=0?info.slice(k+5):'';info=k>=0?info.slice(0,k):info}}
+ const lines=info.split('\n').map(pqClean).filter(Boolean),f={};let cur=null;
+ for(const l of lines){if(/^match info$/i.test(l))continue;const k=PQ_KEYS.find(k=>l.toLowerCase()===k.toLowerCase()||l.toLowerCase().startsWith(k.toLowerCase()+' ')||l.toLowerCase().startsWith(k.toLowerCase()+':'));
+  if(k){cur=k;const v=l.slice(k.length).replace(/^[:\s]+/,'');f[k]=f[k]?f[k]+'\n'+v:v}else if(cur){f[cur]=(f[cur]?f[cur]+'\n':'')+l}}
+ for(const k in f)f[k]=f[k].trim();
+ const teams=[];let t=null;
+ for(let l of teamsTxt.split('\n').map(pqClean).filter(Boolean)){if(/^teams$/i.test(l))continue;
+  const m=l.match(/^([A-Za-z]{2,5})(?:\s+(.*))?$/);
+  if(m&&/^([A-Z]{2,5}|[a-z]{2,5})$/.test(m[1])&&teams.length<2&&(!t||!/,\s*$/.test(t.raw))){t={code:m[1].toUpperCase(),raw:m[2]||''};teams.push(t)}
+  else if(t)t.raw+=(t.raw&&!/[,\s]$/.test(t.raw)?' ':' ')+l}
+ const clubs=(f.Coaches||'').split('\n').map(c=>c.split(':')[0].replace(/\s+(Men's|Women's|Mens|Womens|Female|Male|Girls|Boys|Under|U\d).*$/i,'').trim()).filter(Boolean);
+ const team=x=>{const c=clubs.find(n=>n.toUpperCase().startsWith(x.code))||clubs.find(n=>n.split(/\s+/).map(w=>w[0]).join('').toUpperCase().startsWith(x.code[0])&&n.toUpperCase().includes(x.code.slice(0,3)));return{name:c||x.code,short:x.code.slice(0,4),players:pqNames(x.raw)}};
+ const T=teams.slice(0,2).map(team);
+ const dt=pqDate(f.Date||'');
+ return{fmt:pqFormat(f.Format||'',f.Grade||''),formatText:f.Format||'',grade:(f.Grade||'').replace(/^CN\s+/,''),venue:f.Venue||'',date:dt.date||'',start:dt.start||'',ump:(f.Umpires||'').split(/,|\n/).map(s=>s.trim()).filter(Boolean).join(' / '),coaches:(f.Coaches||'').split('\n').join(' · '),home:T[0],away:T[1]}}
+
+const TV='5.1.1';let tessP=null,pq=null,pqTxt='',pqBusy='';
+function loadTess(){if(window.Tesseract)return Promise.resolve();if(tessP)return tessP;tessP=new Promise((ok,no)=>{const sc=document.createElement('script');sc.src=`https://cdn.jsdelivr.net/npm/tesseract.js@${TV}/dist/tesseract.min.js`;sc.onload=ok;sc.onerror=()=>{tessP=null;no(new Error('load'))};document.head.appendChild(sc)});return tessP}
+function pqStatus(t){pqBusy=t;const e=document.getElementById('pqstat');if(e)e.textContent=t}
+async function ocrImage(blob){
+ pqStatus('Loading text reader (first time takes a few seconds)…');
+ try{await loadTess()}catch(e){pqStatus('');toast('Could not load the text reader — check your internet, or paste the text instead');return}
+ let stage='Reading';
+ const w=await Tesseract.createWorker('eng',1,{workerPath:`https://cdn.jsdelivr.net/npm/tesseract.js@${TV}/dist/worker.min.js`,corePath:`https://cdn.jsdelivr.net/npm/tesseract.js-core@${TV}`,langPath:'https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng@1.0.0/4.0.0_best_int',
+  logger:m=>{if(m.status==='recognizing text')pqStatus(`${stage}… ${Math.round(m.progress*100)}%`);else pqStatus('Preparing: '+m.status)}});
+ try{const bm=await createImageBitmap(blob),W=bm.width,H=bm.height;
+  stage='Finding columns';const r=await w.recognize(blob,{},{blocks:true});
+  const words=(r.data.words||[]);const tw=words.find(x=>/^teams$/i.test(x.text)&&x.bbox.x0>W*.25);
+  if(tw){const sp=Math.max(1,tw.bbox.x0-8);stage='Reading match info';const a=await w.recognize(blob,{rectangle:{left:0,top:0,width:sp,height:H}});stage='Reading teams';const b=await w.recognize(blob,{rectangle:{left:sp,top:0,width:W-sp,height:H}});pqTxt=a.data.text+'\nTEAMS\n'+b.data.text.replace(/^\s*teams\s*$/im,'');pq=parsePlayHQ(a.data.text,b.data.text)}
+  else{pqTxt=r.data.text;pq=parsePlayHQ(r.data.text)}
+  pqStatus('');render();toast(pq.home?'Read — check the details below':'Read, but no teams found — check the text')}
+ catch(e){pqStatus('');toast('Could not read that image')}finally{await w.terminate()}}
+function pqPanel(ctx){const p=pq;
+ const prev=p?`<div class="bar">Check before ${ctx==='new'?'creating':'updating'}</div><div class="kv small"><b>Format</b><span>${esc(F[p.fmt].name)}${p.formatText?' <span class="mut">('+esc(p.formatText)+')</span>':''}</span><b>Grade</b><span>${esc(p.grade)}</span><b>Venue</b><span>${esc(p.venue)}</span><b>Date</b><span>${esc(fmtDate(p.date))} ${esc(p.start)}</span><b>Umpires</b><span>${esc(p.ump)}</span>
+ ${['home','away'].map(h=>p[h]?`<b>${h==='home'?'Home':'Away'}</b><span><b>${esc(p[h].name)}</b> (${esc(p[h].short)}) · ${p[h].players.length} players<br><span class="mut">${esc(p[h].players.join(', '))}</span></span>`:`<b>${h==='home'?'Home':'Away'}</b><span class="flag">not found</span>`).join('')}</div>
+ <label class="small" style="display:block;margin-top:8px">Format <select class="ln" id="pqfmt">${Object.entries(F).map(([k,f])=>`<option value="${k}" ${k===p.fmt?'selected':''}>${esc(f.name)}</option>`).join('')}</select></label>
+ <div class="row" style="margin-top:10px"><button class="btn pri" data-a="${ctx==='new'?'pqcreate':'pqapply'}" ${p.home&&p.away?'':'disabled'}>${ctx==='new'?'Create match record':'Update this match'}</button><button class="btn" data-a="pqswap">Swap home / away</button><button class="btn" data-a="pqclear">Clear</button></div>`:'';
+ return`<div class="bar">Import from PlayHQ</div><p class="small" style="margin:0 0 8px">Upload or paste a screenshot of the PlayHQ <b>Match info / Teams</b> panel, or copy that text from the PlayHQ page and paste it below.</p>
+ <div class="row"><label class="btn pri" style="display:inline-flex;align-items:center">Choose screenshot<input type="file" id="pqfile" accept="image/*" hidden></label><span class="small mut">On a computer you can also press Ctrl+V to paste a screenshot.</span></div>
+ <textarea class="ln" id="pqtext" style="min-height:110px;margin-top:8px" placeholder="…or paste the PlayHQ text here">${esc(pqTxt)}</textarea>
+ <div class="row"><button class="btn" data-a="pqread">Read pasted text</button><span class="small" id="pqstat">${esc(pqBusy)}</span></div>${prev}`}
+
 /* ---------- Views ---------- */
 function vList(){const list=Object.values(DB.m).sort((a,b)=>b.updated-a.updated);
  return`${ok?'':'<p class="flag">This browser is blocking storage — use Copy match file to keep a backup.</p>'}
@@ -245,7 +307,7 @@ function vList(){const list=Object.values(DB.m).sort((a,b)=>b.updated-a.updated)
   <div class="row"><button class="btn pri" data-a="open" data-id="${m.id}">Open</button><button class="btn" data-a="del" data-id="${m.id}">${confirmDel===m.id?'Confirm delete':'Delete'}</button></div></div>`).join('')}</div>`:'<p>No match records yet.</p>'}
  <div class="row" style="margin-top:14px"><button class="btn pri" data-a="newm">New match record</button><button class="btn" data-a="sample">Load Riverside v Mowbray (5 Dec)</button><button class="btn" data-a="imp">Import match file</button></div>
  <div id="impbox" hidden style="margin-top:10px"><input type="file" id="impf" accept=".json,application/json"><textarea class="ln" id="impt" placeholder="…or paste a copied match file here"></textarea><button class="btn pri" data-a="impgo">Import</button></div></div></section>`}
-function vNew(){return`<section class="pg"><div class="ph"><h2>New match record</h2><p>Choose the competition format — rules and limits load with it</p></div><div class="pb">
+function vNew(){return`<section class="pg"><div class="ph"><h2>New match record</h2><p>Import from PlayHQ, or choose a format and fill it in yourself</p></div><div class="pb">${pqPanel('new')}<div class="bar">Or start blank — choose the format</div>
  <div class="fmts">${Object.entries(F).map(([k,f])=>`<button class="${pick===k?'on':''}" data-a="pick" data-k="${k}">${esc(f.name)}</button>`).join('')}</div>
  <div class="row"><button class="btn pri" data-a="create" ${pick?'':'disabled'}>Create blank sheet</button><button class="btn" data-a="list">Cancel</button></div></div></section>`}
 const pf=(m,n)=>`<div class="pf"><span>${esc(m.meta.ump.split('/').pop()?.trim()||'')}${m.meta.date?' | '+esc(fmtDate(m.meta.date)):''}</span><span>${n}</span></div>`;
@@ -260,7 +322,7 @@ function pgRecord(m){const R=F[m.fmt],a=m.first,b=opp(a);
  <b>Venue</b>${inp('meta.venue',m.meta.venue)}<b>Date</b>${inp('meta.date',m.meta.date,'type="date"')}<b>Start</b>${inp('meta.start',m.meta.start,'type="time"')}
  <b>Format</b><select class="ln" data-p="fmt">${Object.entries(F).map(([k,f])=>`<option value="${k}" ${k===m.fmt?'selected':''}>${esc(f.name)}</option>`).join('')}</select></div>
  <div class="bar">Match officials &amp; toss</div><div class="kv">
- <b>Umpires</b>${inp('meta.ump',m.meta.ump,'placeholder="Umpire 1 / Umpire 2"')}<b>Scorer</b>${inp('meta.scorer',m.meta.scorer)}
+ <b>Umpires</b>${inp('meta.ump',m.meta.ump,'placeholder="Umpire 1 / Umpire 2"')}<b>Coaches</b>${inp('meta.coaches',m.meta.coaches||'')}<b>Scorer</b>${inp('meta.scorer',m.meta.scorer)}
  <b>Toss won by</b><select class="ln" data-p="toss.won"><option value="">—</option><option value="A" ${m.toss.won==='A'?'selected':''}>${esc(tname(m,'A'))}</option><option value="B" ${m.toss.won==='B'?'selected':''}>${esc(tname(m,'B'))}</option></select>
  <b>Elected to</b><select class="ln" data-p="toss.el"><option value="">—</option><option ${m.toss.el==='bat'?'selected':''} value="bat">Bat</option><option ${m.toss.el==='bowl'?'selected':''} value="bowl">Bowl</option></select>
  <b>Batting first</b><select class="ln" data-p="first"><option value="A" ${a==='A'?'selected':''}>${esc(tname(m,'A'))}</option><option value="B" ${a==='B'?'selected':''}>${esc(tname(m,'B'))}</option></select>
@@ -276,7 +338,7 @@ function pgGuide(m){const R=F[m.fmt];const ph=phaseText(phases(m,R.overs));
  <p class="small mut" style="margin-top:10px">Ref: ${esc(R.ref)}.</p></div>${pf(m,8)}</section>`}
 function pgTeams(m){return`<section class="pg" id="teams"><div class="ph"><h2>Nominated teams</h2><p>One player per line, in batting order · mark (c) and (wk)</p></div><div class="pb">
  ${['A','B'].map(s=>`<div class="bar">${esc(tname(m,s))} | ${esc(tshort(m,s))}</div><textarea class="ln" data-team="${s}" rows="12">${esc(m.pl[s].map(p=>p.n).join('\n'))}</textarea>`).join('')}
- <p class="small mut">Changes here update the bowler and batter pages.</p></div>${pf(m,2)}</section>`}
+ <p class="small mut">Changes here update the bowler and batter pages.</p><details class="noprint" ${pq?'open':''}><summary class="small" style="cursor:pointer;font-weight:600;margin-top:6px">Update teams and match details from PlayHQ</summary>${pqPanel('apply')}</details></div>${pf(m,2)}</section>`}
 function pgBowl(m,s,k){const R=F[m.fmt],bs=opp(s),inn=m.inn[bs][k],n=maxOv(m,bs,k),q=quota(m,n||0),last=inn.ovs[inn.ovs.length-1];
  const boxes=R.maxB?Math.max(R.maxB,...m.pl[s].map((_,i)=>inn.ovs.filter(o=>o.b===i).length)):Math.max(R.boxes||30,...m.pl[s].map((_,i)=>inn.ovs.filter(o=>o.b===i).length+5));
  const used=new Set(inn.ovs.map(o=>o.b)).size;
@@ -363,13 +425,14 @@ function render(){const m=M();$('#sub').textContent=m&&view==='sheet'?`${tname(m
 
 /* ---------- Events ---------- */
 function setPath(o,p,v){const k=p.split('.');let t=o;for(let i=0;i<k.length-1;i++)t=t[k[i]];t[k[k.length-1]]=v}
-document.addEventListener('change',e=>{const t=e.target,m=M();if(!m)return;
+document.addEventListener('change',e=>{const t=e.target,m=M();if(t.id==='pqfile'&&t.files[0]){ocrImage(t.files[0]);t.value='';return}if(t.id==='impf'){const r=new FileReader();r.onload=()=>{$('#impt').value=r.result};r.readAsText(t.files[0]);return}if(!m)return;
  if(t.dataset.p){setPath(m,t.dataset.p,t.value);if(t.dataset.p==='fmt'){fixInns(m)}save();render();return}
  if(t.dataset.team){const s=t.dataset.team,names=t.value.split('\n').map(x=>x.trim()).filter(Boolean);m.pl[s]=names.map((n,i)=>({n,age:m.pl[s][i]?.age||''}));fixInns(m);save();render();return}
  if(t.dataset.age){const[s,i]=t.dataset.age.split('.');m.pl[s][+i].age=t.value;save();render();return}
  if(t.dataset.calc){m.calc=m.calc||{lost:'',when:'1'};m.calc[t.dataset.calc]=t.value;save();render();return}
  if(t.id==='impf'){const r=new FileReader();r.onload=()=>{$('#impt').value=r.result};r.readAsText(t.files[0])}});
-document.addEventListener('input',e=>{const t=e.target,m=M();if(m&&t.dataset.p&&t.tagName==='INPUT'&&t.type!=='time'&&t.type!=='date'){setPath(m,t.dataset.p,t.value);save()}});
+document.addEventListener('paste',e=>{if(!document.getElementById('pqtext'))return;const it=[...(e.clipboardData?.items||[])].find(i=>i.type.startsWith('image/'));if(it){e.preventDefault();ocrImage(it.getAsFile())}});
+document.addEventListener('input',e=>{const t=e.target,m=M();if(t.id==='pqtext'){pqTxt=t.value;return}if(m&&t.dataset.p&&t.tagName==='INPUT'&&t.type!=='time'&&t.type!=='date'){setPath(m,t.dataset.p,t.value);save()}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const d=b.dataset,m=M();
  switch(d.a){
  case'list':view='list';confirmDel=null;render();break;
@@ -393,6 +456,14 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  case'addrain':m.rain.push({stop:'',res:'',lost:'',at:'',sc:'',wk:''});save();render();break;
  case'apply':{const n=+d.n,a=m.first,b2=opp(a);if(d.w==='1'){m.inn[a][0].rev=n;m.inn[b2][0].rev=n}else m.inn[b2][0].rev=n;save();render();toast('Revised overs applied — limits updated');break}
  case'avg':{const a=m.first,b2=opp(a),A=m.inn[a][0],n1=+A.rev||F[m.fmt].overs,n2=+m.inn[b2][0].rev;if(A.total===''||!n2){toast('Enter the 1st innings total and revised overs first');break}const t=Math.floor(+A.total/n1*n2)+(n1-n2);m.inn[b2][0].target=t;save();render();toast('Target: '+t);break}
+ case'pqread':{const t=(document.getElementById('pqtext')||{}).value||'';if(!t.trim()){toast('Paste the PlayHQ text first');break}pqTxt=t;pq=parsePlayHQ(t);render();if(!pq.home)toast('No teams found — check the text includes the TEAMS section');break}
+ case'pqswap':if(pq){[pq.home,pq.away]=[pq.away,pq.home];render()}break;
+ case'pqclear':pq=null;pqTxt='';render();break;
+ case'pqcreate':{const fk=(document.getElementById('pqfmt')||{}).value||pq.fmt;const src={grade:pq.grade,home:pq.home.name,hs:pq.home.short,away:pq.away.name,as:pq.away.short,venue:pq.venue,date:pq.date,start:pq.start,ump:pq.ump,A:pq.home.players,B:pq.away.players};const c=pq.coaches;pq=null;pqTxt='';newMatch(fk,src);M().meta.coaches=c;save();render();toast('Match record created from PlayHQ');break}
+ case'pqapply':{const fk=(document.getElementById('pqfmt')||{}).value||pq.fmt;const mm=m.meta;
+  for(const[k,v]of[['grade',pq.grade],['venue',pq.venue],['date',pq.date],['start',pq.start],['ump',pq.ump],['coaches',pq.coaches],['home',pq.home.name],['hs',pq.home.short],['away',pq.away.name],['as',pq.away.short]])if(v)mm[k]=v;
+  m.fmt=fk;for(const[s2,t2]of[['A',pq.home],['B',pq.away]])m.pl[s2]=t2.players.map((n,i)=>({n,age:m.pl[s2][i]?.age||''}));
+  fixInns(m);pq=null;pqTxt='';save();render();toast('Teams and match details updated');break}
  case'useres':m.result=autoResult(m);save();render();break;
  case'print':try{window.print()}catch(x){toast('Printing is blocked here — it works once the page is hosted')}break;
  case'copy':{const t=d.w==='json'?JSON.stringify(m):summary(m);const out=$('#copyout');navigator.clipboard.writeText(t).then(()=>toast('Copied'),()=>{out.hidden=false;out.value=t;out.select();toast('Select all and copy')});break}
