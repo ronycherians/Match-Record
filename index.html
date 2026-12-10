@@ -179,7 +179,46 @@ const SAMPLE={fmt:'od50',grade:"Men's Second Grade",home:"Riverside",hs:'RIV',aw
 /* ---------- Storage ---------- */
 const KEY='cnMatchRecord.v1';let DB={m:{},cur:null},ok=true;
 try{const r=localStorage.getItem(KEY);if(r)DB=JSON.parse(r)}catch(e){ok=false}
-const save=()=>{const m=M();if(m)m.updated=Date.now();try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){ok=false}};
+const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){ok=false}};
+const save=()=>{const m=M();if(m){m.updated=Date.now();markDirty(m.id)}store()};
+/* ---------- Sync between devices (Google Sheet + Apps Script) ---------- */
+const SKEY='cnMatchRecord.sync';let SY={url:'',key:'',since:0,dirty:[],tomb:[],last:'',base:{}};
+try{Object.assign(SY,JSON.parse(localStorage.getItem(SKEY)||'{}'))}catch(e){}
+const saveSY=()=>{try{localStorage.setItem(SKEY,JSON.stringify(SY))}catch(e){}};
+let syMsg='',pushT=null,busyPull=false,busyPush=false,pendRender=false;
+const syOn=()=>!!(SY.url&&SY.key);
+SY.base=SY.base||{};
+function mrg(b,l,r){const J=JSON.stringify;if(J(l)===J(r))return l;if(J(l)===J(b))return r;if(J(r)===J(b))return l;
+ if(l&&r&&typeof l==='object'&&typeof r==='object'&&Array.isArray(l)===Array.isArray(r)){
+  if(Array.isArray(l)){if(Array.isArray(b)&&l.length===r.length&&b.length===l.length)return l.map((x,i)=>mrg(b[i],x,r[i]));return l.length>=r.length?l:r}
+  const o={};for(const k of new Set([...Object.keys(l),...Object.keys(r)]))o[k]=mrg(b?b[k]:undefined,l[k],r[k]);return o}
+ return l}
+function markDirty(id){if(!syOn())return;if(!SY.dirty.includes(id))SY.dirty.push(id);saveSY();clearTimeout(pushT);pushT=setTimeout(syPush,1500)}
+function syStatus(t,err){syMsg=t;const e=document.getElementById('systat');if(e){e.textContent=t;e.className=err?'flag':'small mut'}}
+function syRender(){const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)){pendRender=true;return}render()}
+async function syPush(){if(!syOn()||busyPush)return;if(!busyPull)await syPull();const sent={};const items=[];
+ for(const id of SY.dirty){const m=DB.m[id];if(m){sent[id]=m.updated;items.push({id,updated:m.updated,data:JSON.stringify(m)})}}
+ const tomb=SY.tomb.slice();for(const t of tomb)items.push({id:t.id,updated:t.updated,deleted:1});
+ if(!items.length)return;busyPush=true;
+ try{const r=await (await fetch(SY.url,{method:'POST',body:JSON.stringify({key:SY.key,op:'put',matches:items})})).json();if(!r.ok)throw new Error(r.error||'error');
+  const okIds=r.saved||Object.keys(sent);for(const i of okIds)if(i in sent)SY.base[i]=items.find(x=>x.id===i).data;const rej=Object.keys(sent).filter(i=>!okIds.includes(i));SY.dirty=SY.dirty.filter(i=>!(i in sent)||rej.includes(i)||(DB.m[i]&&DB.m[i].updated!==sent[i]));if(rej.length){SY.since=0;setTimeout(syPull,500)}SY.tomb=SY.tomb.filter(t=>!tomb.includes(t));SY.last=nowHM();saveSY();syStatus('Synced at '+SY.last)}
+ catch(e){syStatus(e.message&&!/fetch|network|load/i.test(e.message)?'Sync error: '+e.message:'Offline — changes are saved here and will sync when back online',true)}
+ finally{busyPush=false;if(SY.dirty.some(i=>DB.m[i]&&DB.m[i].updated!==sent[i])){clearTimeout(pushT);pushT=setTimeout(syPush,1500)}}}
+async function syPull(){if(!syOn()||busyPull)return;busyPull=true;
+ try{const u=SY.url+(SY.url.includes('?')?'&':'?')+'op=list&key='+encodeURIComponent(SY.key)+'&since='+(SY.since||0);
+  const r=await (await fetch(u)).json();if(!r.ok)throw new Error(r.error||'error');let changed=false;
+  for(const it of r.matches){const loc=DB.m[it.id];
+   if(it.deleted){delete SY.base[it.id];if(loc&&(loc.updated||0)<=it.updated){delete DB.m[it.id];SY.dirty=SY.dirty.filter(i=>i!==it.id);if(DB.cur===it.id){DB.cur=null;if(view==='sheet')view='list'}changed=true}continue}
+   if(loc&&(loc.updated||0)>=it.updated&&!SY.dirty.includes(it.id))continue;
+   if(loc&&SY.base[it.id]===it.data)continue;
+   try{const rem=JSON.parse(it.data);
+    if(loc&&SY.dirty.includes(it.id)){const base=SY.base[it.id]?JSON.parse(SY.base[it.id]):{};const mg=mrg(base,loc,rem);mg.updated=Math.max(Date.now(),it.updated+1);DB.m[it.id]=mg;SY.base[it.id]=it.data}
+    else{DB.m[it.id]=rem;SY.base[it.id]=it.data;SY.dirty=SY.dirty.filter(i=>i!==it.id)}changed=true}catch(e){}}
+  SY.since=r.now-5000;SY.last=nowHM();saveSY();if(changed){store();syRender()}syStatus('Synced at '+SY.last)}
+ catch(e){syStatus(e.message&&!/fetch|network|load/i.test(e.message)?'Sync error: '+e.message:'Offline — showing matches saved on this device',true)}
+ finally{busyPull=false}}
+function syncBox(){return`<div class="bar">Sync between devices</div>${syOn()?`<p style="margin:0">Connected — matches appear on every phone, tablet and computer that uses the same sync code.</p><p id="systat" class="small mut">${esc(syMsg||(SY.last?'Synced at '+SY.last:'Connecting…'))}</p><div class="row"><button class="btn" data-a="synow">Sync now</button><button class="btn" data-a="syoff">Disconnect this device</button></div>`
+ :`<p class="small" style="margin:0 0 6px">Enter the same web app address and sync code on each device. Set-up steps are in <b>sync/README</b> on GitHub.</p><div class="kv"><b>Web app URL</b><input class="ln" id="syurl" placeholder="https://script.google.com/macros/s/…/exec" value="${esc(SY.url)}"><b>Sync code</b><input class="ln" id="sykey" value="${esc(SY.key)}" autocomplete="off"></div><div class="row" style="margin-top:8px"><button class="btn pri" data-a="syon">Connect</button><span id="systat" class="${syMsg?'flag':'small mut'}">${esc(syMsg)}</span></div>`}`}
 const M=()=>DB.m[DB.cur];
 let view=DB.cur?'sheet':'list',pick=null,confirmDel=null;
 const $=s=>document.querySelector(s);
@@ -303,9 +342,10 @@ function pqPanel(ctx){const p=pq;
 function vList(){const list=Object.values(DB.m).sort((a,b)=>b.updated-a.updated);
  return`${ok?'':'<p class="flag">This browser is blocking storage — use Copy match file to keep a backup.</p>'}
  <div class="pages"><section class="pg"><div class="ph"><h2>Next game</h2><p>Paste the PlayHQ match info &amp; teams to start a match record</p></div><div class="pb">${pqPanel('new')}</div></section>
- <section class="pg"><div class="ph"><h2>Match records</h2><p>Every entry saves on this device as you type</p></div><div class="pb">
+ <section class="pg"><div class="ph"><h2>Match records</h2><p>${syOn()?'Saved on this device and synced to your Google Sheet':'Every entry saves on this device as you type'}</p></div><div class="pb">
  ${list.length?`<div class="list">${list.map(m=>`<div class="mi"><div><b>${esc(tname(m,'A'))} v ${esc(tname(m,'B'))}</b><div class="small mut">${esc(m.meta.grade||F[m.fmt].name)} · ${esc(m.meta.venue)} · ${esc(fmtDate(m.meta.date))}</div><div class="small">${esc(m.result||autoResult(m)||'')}</div></div>
   <div class="row"><button class="btn pri" data-a="open" data-id="${m.id}">Open</button><button class="btn" data-a="del" data-id="${m.id}">${confirmDel===m.id?'Confirm delete':'Delete'}</button></div></div>`).join('')}</div>`:'<p>No match records yet.</p>'}
+ ${syncBox()}
  <div class="row" style="margin-top:14px"><button class="btn" data-a="newm">Blank match record</button><button class="btn" data-a="sample">Load Riverside v Mowbray (5 Dec)</button><button class="btn" data-a="imp">Import match file</button></div>
  <div id="impbox" hidden style="margin-top:10px"><input type="file" id="impf" accept=".json,application/json"><textarea class="ln" id="impt" placeholder="…or paste a copied match file here"></textarea><button class="btn pri" data-a="impgo">Import</button></div></div></section></div>`}
 function vNew(){return`<section class="pg"><div class="ph"><h2>New match record</h2><p>Import from PlayHQ, or choose a format and fill it in yourself</p></div><div class="pb">${pqPanel('new')}<div class="bar">Or start blank — choose the format</div>
@@ -441,8 +481,12 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  case'pick':pick=d.k;render();break;
  case'create':newMatch(pick);break;
  case'sample':newMatch('od50',SAMPLE);break;
- case'open':DB.cur=d.id;save();view='sheet';scrollTo(0,0);render();break;
- case'del':if(confirmDel!==d.id){confirmDel=d.id;render();break}delete DB.m[d.id];if(DB.cur===d.id)DB.cur=null;confirmDel=null;save();render();break;
+ case'syon':{const u=$('#syurl').value.trim(),k=$('#sykey').value.trim();if(!/^https:\/\/script\.google(usercontent)?\.com\//.test(u)){syStatus('Paste the web app URL from Apps Script (starts with https://script.google.com/)',true);break}if(!k){syStatus('Enter the sync code',true);break}
+  SY={url:u,key:k,since:0,dirty:Object.keys(DB.m),tomb:[],last:'',base:{}};saveSY();syMsg='Connecting…';render();(async()=>{await syPull();await syPush();render()})();break}
+ case'syoff':SY={url:'',key:'',since:0,dirty:[],tomb:[],last:'',base:{}};saveSY();syMsg='';render();toast('Sync turned off on this device — matches stay here');break;
+ case'synow':(async()=>{syStatus('Syncing…');await syPush();await syPull()})();break;
+ case'open':DB.cur=d.id;store();syPull();view='sheet';scrollTo(0,0);render();break;
+ case'del':if(confirmDel!==d.id){confirmDel=d.id;render();break}delete DB.m[d.id];if(DB.cur===d.id)DB.cur=null;confirmDel=null;if(syOn()){SY.dirty=SY.dirty.filter(i=>i!==d.id);SY.tomb.push({id:d.id,updated:Date.now()});saveSY();clearTimeout(pushT);pushT=setTimeout(syPush,300)}store();render();break;
  case'tick':{const R=F[m.fmt],bs=opp(d.s),k=+d.k,i=+d.i,j=+d.j,inn=m.inn[bs][k];const mine=inn.ovs.map((o,x)=>o.b===i?x+1:0).filter(Boolean);
   if(j<mine.length){if(mine[j]===inn.ovs.length&&j===mine.length-1){inn.ovs.pop();save();render();toast('Over removed')}else toast('Only the most recent over can be removed — use Undo last over');break}
   const n=maxOv(m,bs,k),q=quota(m,n||0),last=inn.ovs[inn.ovs.length-1];
@@ -479,7 +523,10 @@ function summary(m){const R=F[m.fmt],L=[`${tname(m,'A')} v ${tname(m,'B')}`,`${m
   m.pl[s].forEach((p,i)=>{const b=inn.bats[i];if(b.how||b.r||b.outs)L.push(`  ${i+1}. ${p.n} — ${R.unl?(b.outs||0)+' dismissals':b.how}${b.r?' '+b.r:''}${b.ob?' @'+b.ob:''}${b.time?' '+b.time:''}`)});
   const bow=m.pl[opp(s)].map((p,i)=>[p.n,inn.ovs.filter(o=>o.b===i).length]).filter(x=>x[1]);if(bow.length)L.push('  Bowling: '+bow.map(x=>x[0]+' '+x[1]).join(', '))});
  const r=m.result||autoResult(m);if(r)L.push('','Result: '+r);return L.join('\n')}
-render();
+document.addEventListener('focusout',()=>setTimeout(()=>{const a=document.activeElement;if(pendRender&&!(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))){pendRender=false;render()}},50));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){syPull();syPush()}});
+setInterval(()=>{if(!document.hidden&&syOn()){syPush().then(()=>syPull())}},10000);
+render();if(syOn()){syPull();syPush()}
 }
 </script>
 </body>
