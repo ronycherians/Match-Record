@@ -72,6 +72,18 @@ ul.g li{padding:7px 2px;border-bottom:1px solid var(--line)}
 .trow .nm{font-weight:500;font-size:17px}.trow .nm small{display:block;font-size:12.5px;opacity:.75;font-weight:400}
 .trow .sc{font:700 clamp(22px,5vw,30px)/1 "Roboto Condensed",Roboto,Arial,sans-serif;text-align:right;white-space:nowrap}.trow .sc small{font-size:14px;font-weight:400;opacity:.8}
 .res{margin-top:14px;background:var(--org);color:#2a1a00;border-radius:6px;padding:7px 12px;font-weight:700;font-size:14.5px}
+.ihead{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--bar);border-radius:8px;padding:4px;margin-top:12px;gap:4px}
+.seg button{border:0;background:transparent;border-radius:6px;min-height:42px;font-weight:500;color:var(--mut)}
+.seg button.on{background:var(--card);color:var(--blue);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.bwt td[data-l]{white-space:nowrap}
+@media(max-width:600px){.bwt thead{display:none}.bwt,.bwt tbody{display:block}.bwt tr{display:grid;grid-template-columns:1.8em repeat(4,minmax(0,1fr));align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+ .bwt td{border:0;padding:2px 4px}.bwt td:nth-child(2){grid-column:2/-1}.bwt td:first-child{grid-row:1;align-self:start;padding-top:6px}
+ .bwt td[data-l]{grid-row:2;display:flex;align-items:center;justify-content:center;gap:6px;font-size:16px!important}.bwt td[data-l]::before{content:attr(data-l);font-size:12px;font-weight:700;color:var(--mut)}
+ .bwt td[data-l="O"]{grid-column:2}.bwt td[data-l="M"]{grid-column:3}.bwt td[data-l="R"]{grid-column:4}.bwt td[data-l="W"]{grid-column:5}.bwt td.fig input{width:3em}}
+.finbar{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-top:12px}
+@media(max-width:600px){.hero{padding:12px 14px;margin-bottom:10px}.hero .meta:last-child{display:none}.trow{margin-top:8px;gap:10px}.bdg{width:36px;height:36px}.trow .nm{font-size:15.5px}.trow .nm small{display:none}.res{margin-top:10px;padding:6px 10px;font-size:13.5px}
+ .wrap{padding-top:10px}.pb{padding:12px}.ph{padding:11px 12px}.bx{width:34px;height:34px}}
 .res.pend{background:rgba(255,255,255,.14);color:#fff;font-weight:500}
 .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-weight:600;z-index:30;max-width:92vw;text-align:center}
 </style>
@@ -255,7 +267,7 @@ function newMatch(fk,src){const R=F[fk];const s=src||{grade:'',home:'',hs:'',awa
  const m={id,fmt:fk,created:Date.now(),meta:{grade:s.grade,home:s.home,hs:s.hs,away:s.away,as:s.as,venue:s.venue,date:s.date,start:s.start,ump:s.ump,scorer:''},
   pl:{A:s.A.map(n=>({n,age:''})),B:s.B.map(n=>({n,age:''}))},toss:{won:'',el:''},first:'A',
   inn:{A:[],B:[]},rain:[{stop:'',res:'',lost:'',at:'',sc:'',wk:''},{stop:'',res:'',lost:'',at:'',sc:'',wk:''}],inc:['','','','','','',''],result:''};
- fixInns(m);DB.m[id]=m;DB.cur=id;save();view='sheet';render()}
+ fixInns(m);DB.m[id]=m;DB.cur=id;tab='info';save();view='sheet';render()}
 function fixInns(m){const R=F[m.fmt];for(const s of['A','B']){while(m.inn[s].length<R.inns)m.inn[s].push(blankInn(m.pl[s].length));for(const inn of m.inn[s]){inn.bf=inn.bf||{};m.pl[opp(s)].forEach((_,i)=>{inn.bf[i]=inn.bf[i]||{m:'',r:''}});while(inn.bats.length<m.pl[s].length)inn.bats.push({time:'',ob:'',how:'',bw:'',f:'',r:'',outs:''})}}}
 const tname=(m,s)=>(s==='A'?m.meta.home:m.meta.away)||(s==='A'?'Home':'Away');
 const tshort=(m,s)=>((s==='A'?m.meta.hs:m.meta.as)||tname(m,s).slice(0,3)).toUpperCase();
@@ -371,9 +383,27 @@ function hero(m){const R=F[m.fmt],res=m.result||autoResult(m);
  <div class="res ${res?'':'pend'}">${esc(res||(m.toss.won?`${tname(m,m.toss.won)} won the toss and elected to ${m.toss.el||'—'}`:'Match in progress'))}</div>
  <div class="meta" style="margin-top:10px">${m.meta.venue?`<span>${esc(m.meta.venue)}</span>`:''}${m.meta.date?`<span>${esc(fmtDate(m.meta.date))}${m.meta.start?' · '+esc(m.meta.start):''}</span>`:''}${m.meta.ump?`<span>Umpires: ${esc(m.meta.ump)}</span>`:''}</div></section>`}
 let tab='info';
-function tabs(m){const R=F[m.fmt],t=[['sum','Summary'],['info','Match info'],['teams','Teams']];
- for(let k=0;k<R.inns;k++)for(const s of[m.first,opp(m.first)])t.push([`inn-${s}-${k}`,`${tshort(m,s)} innings${R.inns>1?' '+(k+1):''}`]);
- t.push(['rain','Rain & result'],['rules','Rules'],['share','Share']);return t}
+let innSeg='bat',confirmFin=false;
+const ORD=['1st','2nd','3rd','4th'];
+function seqOf(m){const R=F[m.fmt],q=[];for(let k=0;k<R.inns;k++)for(const s of[m.first,opp(m.first)])q.push({s,k});return q}
+function curIdx(m){return Math.min(m.curInn||0,seqOf(m).length)}
+function tabs(m){const q=seqOf(m),c=curIdx(m),t=[['info','Match info'],['teams','Teams']];
+ if(c<q.length)t.push(['inn',`${ORD[c]} inns: ${tshort(m,q[c].s)} bat`]);
+ t.push(['sum',c>=q.length?'Summary':'Scorecard'],['rain','Rain & result'],['rules','Rules'],['share','Share']);
+ if(tab.startsWith('past-'))t.splice(2,0,[tab,`${ORD[+tab.slice(5)]} inns (done)`]);return t}
+function defaultTab(m){const q=seqOf(m),c=curIdx(m);if(c>=q.length)return'sum';const started=['A','B'].some(s=>m.inn[s].some(i=>i.ovs.length||i.total!==''||i.bats.some(b=>b.how||b.r!=='')));return started||m.toss.won?'inn':'info'}
+function innView(m,idx,past){const q=seqOf(m),{s,k}=q[idx],inn=m.inn[s][k],R=F[m.fmt],b=opp(s);
+ const done=q.slice(0,curIdx(m)).map((x,i)=>`<button class="btn sm" data-a="tab" data-t="past-${i}">${ORD[i]} inns · ${esc(tshort(m,x.s))} ${esc(scoreOf(m,x.s)[x.k]?.t||'')}</button>`).join('');
+ const sc=inn.total!==''?`${inn.total}/${wk(m,s,k)}`:`${inn.ovs.length} ov`;
+ const nxt=q[idx+1];
+ const fin=past?`<div class="finbar"><p class="small mut" style="margin:0 0 8px">This innings is finished. Changes still save.</p><div class="row"><button class="btn" data-a="tab" data-t="${curIdx(m)<q.length?'inn':'sum'}">Back to ${curIdx(m)<q.length?'current innings':'scorecard'}</button><button class="btn" data-a="reopen" data-i="${idx}">Reopen as current innings</button></div></div>`
+  :`<div class="finbar"><p class="small" style="margin:0 0 8px">${inn.total===''?'<span class="flag">Enter the innings total on the Batters list before finishing.</span>':`<b>${esc(tname(m,s))} ${esc(inn.total)}/${wk(m,s,k)}</b> (${esc(oversStr(inn))} ov)`}</p>
+   <button class="btn ${confirmFin?'org':'pri'}" style="width:100%" data-a="finish">${confirmFin?'Tap again to confirm':nxt?`Finish ${ORD[idx]} innings → ${esc(tname(m,nxt.s))} bat`:'Finish innings → match summary'}</button></div>`;
+ return`<section class="ihead"><div class="row" style="justify-content:space-between"><div><div class="small mut">${ORD[idx]} innings${past?' · finished':''}</div><h2 style="font-size:21px">${esc(tname(m,s))} batting</h2><div class="small mut">${esc(tname(m,b))} bowling</div></div><div class="num" style="font-size:28px;font-weight:700">${esc(sc)}</div></div>
+ <div class="seg"><button class="${innSeg==='bat'?'on':''}" data-a="seg" data-v="bat">${esc(tshort(m,s))} batters</button><button class="${innSeg==='bowl'?'on':''}" data-a="seg" data-v="bowl">${esc(tshort(m,b))} bowlers</button></div></section>
+ ${innSeg==='bat'?pgBat(m,s,k):pgBowl(m,b,k)}
+ ${fin}${done&&!past?`<div class="row" style="margin-top:10px"><span class="small mut">Finished:</span>${done}</div>`:''}`}
+
 function dtext(m,s,b){const o=m.pl[opp(s)],f=b.f!==''&&o[+b.f]?o[+b.f].n:'',bw=b.bw!==''&&o[+b.bw]?o[+b.bw].n:'';
  switch(b.how){case'caught':return f&&f===bw?`c &amp; b ${esc(bw)}`:`c ${esc(f||'?')} b ${esc(bw||'?')}`;case'bowled':return`b ${esc(bw||'?')}`;case'lbw':return`lbw b ${esc(bw||'?')}`;
   case'stumped':return`st ${esc(f||'?')} b ${esc(bw||'?')}`;case'run out':return`run out${f?' ('+esc(f)+')':''}`;case'hit wicket':return`hit wicket b ${esc(bw||'?')}`;default:return esc(b.how)}}
@@ -496,11 +526,11 @@ function pgBowl(m,s,k){const R=F[m.fmt],bs=opp(s),inn=m.inn[bs][k],n=maxOv(m,bs,
    else if(cur&&cur.n>=age[0]){const back=cur.end+2*cur.n+1;if(at+1<back)warn=`Rest — may bowl again from over ${back}`}}
   const cells=Array.from({length:boxes},(_,j)=>{const ov=mine[j];const isLast=ov&&ov===at;const can=!ov&&j===mine.length;
    return`<button class="bx ${ov?'on':''} ${ov&&j>=q.max?'mx':''} ${can?'next':''} ${!ov&&!can?'off':''}" data-a="tick" data-s="${s}" data-k="${k}" data-i="${i}" data-j="${j}" aria-label="${esc(p.n)} over ${j+1}${ov?', bowled as over '+ov:''}" title="${ov?'Innings over '+ov+(inn.ovs[ov-1].t?' at '+inn.ovs[ov-1].t:''):''}">${ov||''}</button>`}).join('');
-  return`<tr><td class="c">${i+1}</td><td><div class="bn"><b>${esc(p.n)}</b>${R.age?`<select data-age="${s}.${i}" aria-label="Age group">${Object.keys(AGE).map(a=>`<option ${p.age===a?'selected':''} value="${a}">${a||'Open'}</option>`).join('')}</select>`:''}</div>${warn?`<div class="flag">${warn}</div>`:''}<div class="boxes" style="margin-top:4px">${cells}</div></td><td class="c num" style="font-size:20px">${mine.length||''}</td><td class="c fig"><input data-p="inn.${bs}.${k}.bf.${i}.m" value="${esc(inn.bf[i]?.m)}" inputmode="numeric" aria-label="Maidens"></td><td class="c fig"><input data-p="inn.${bs}.${k}.bf.${i}.r" value="${esc(inn.bf[i]?.r)}" inputmode="numeric" aria-label="Runs conceded"></td><td class="c num" style="font-size:18px">${wkOf(m,bs,k,i)||''}</td></tr>`}).join('');
+  return`<tr><td class="c">${i+1}</td><td><div class="bn"><b>${esc(p.n)}</b>${R.age?`<select data-age="${s}.${i}" aria-label="Age group">${Object.keys(AGE).map(a=>`<option ${p.age===a?'selected':''} value="${a}">${a||'Open'}</option>`).join('')}</select>`:''}</div>${warn?`<div class="flag">${warn}</div>`:''}<div class="boxes" style="margin-top:4px">${cells}</div></td><td class="c num ov" data-l="O" style="font-size:20px">${mine.length||''}</td><td class="c fig" data-l="M"><input data-p="inn.${bs}.${k}.bf.${i}.m" value="${esc(inn.bf[i]?.m)}" inputmode="numeric" aria-label="Maidens"></td><td class="c fig" data-l="R"><input data-p="inn.${bs}.${k}.bf.${i}.r" value="${esc(inn.bf[i]?.r)}" inputmode="numeric" aria-label="Runs conceded"></td><td class="c num" data-l="W" style="font-size:18px">${wkOf(m,bs,k,i)||''}</td></tr>`}).join('');
  return`<section class="pg" id="bowl-${s}-${k}"><div class="ph"><h2>${esc(tname(m,s))} – bowlers${R.inns>1?' · innings '+innNo(m,bs,k):''}</h2><p>Tap the next box when each over is completed | ${q.max===Infinity?'no over limit':'max '+q.max+' per bowler'}</p></div><div class="pb">
  <div class="row" style="justify-content:space-between"><span>Against: <b>${esc(tname(m,bs))}</b></span><button class="btn sm" data-a="undoov" data-s="${bs}" data-k="${k}" ${at?'':'disabled'}>Undo last over</button></div>
  <div style="margin:6px 0">${flags.join('')}</div>
- <div class="scroll"><table><thead><tr><th class="c">#</th><th>Bowler · tap box per over</th><th class="c">O</th><th class="c">M</th><th class="c">R</th><th class="c">W</th></tr></thead><tbody>${rows}</tbody></table></div>
+ <div class="scroll"><table class="bwt"><thead><tr><th class="c">#</th><th>Bowler · tap box per over</th><th class="c">O</th><th class="c">M</th><th class="c">R</th><th class="c">W</th></tr></thead><tbody>${rows}</tbody></table></div>
  <div class="tot"><label>Innings overs<input class="ln" value="${at}${inn.oversTxt?' ('+esc(inn.oversTxt)+')':''}" readonly></label><label>Bowlers used<input class="ln" value="${used}${R.minB>1?' of min '+R.minB:''}" readonly></label><label>Time${''}<div class="row" style="flex-wrap:nowrap">${inp(`inn.${bs}.${k}.time`,inn.time,'type="time"')}<button class="now" data-a="now" data-p="inn.${bs}.${k}.time">Now</button></div></label></div>
  <p class="small mut">${R.unl||m.fmt==='gu14'?'Overs are 6 balls including extras.':'Wides/No-balls counted as extra balls.'} The previous over's bowler can't take the next over. M and R are optional — W fills from the batters' dismissals.</p></div>${pf(m,s===m.first?6:4)}</section>`}
 function pgBat(m,s,k){const R=F[m.fmt],inn=m.inn[s][k],o=m.pl[opp(s)],key=`inn.${s}.${k}`;
@@ -555,12 +585,14 @@ function vSheet(){const m=M();if(!m)return vList();fixInns(m);const R=F[m.fmt];
  if(!tabs(m).some(t=>t[0]===tab))tab='info';
  let body='';
  if(tab==='sum')body=pgSum(m);
- else if(tab==='info')body=`<div class="pages two">${pgRecord(m)}${pgGuide(m)}</div>`;
+ else if(tab==='info')body=`${pgRecord(m)}${curIdx(m)<seqOf(m).length?`<div class="finbar"><button class="btn pri" style="width:100%" data-a="tab" data-t="inn">${curIdx(m)?'Go to current innings':`Start ${ORD[0]} innings → ${esc(tname(m,m.first))} bat`}</button></div>`:''}`;
  else if(tab==='teams')body=pgTeams(m);
  else if(tab==='rain')body=pgInt(m);
  else if(tab==='rules')body=pgGuide(m);
  else if(tab==='share')body=pgShare(m);
- else{const[,s2,k]=tab.split('-');body=`<div class="pages">${pgBat(m,s2,+k)}${pgBowl(m,opp(s2),+k)}</div>`}
+ else if(tab==='inn'){const c=curIdx(m);body=c<seqOf(m).length?innView(m,c,false):pgSum(m)}
+ else if(tab.startsWith('past-'))body=innView(m,+tab.slice(5),true);
+ else body=pgSum(m);
  return hero(m)+body}
 function nav(){const m=M();if(view!=='sheet'||!m){$('#nav').innerHTML='';$('#nav').hidden=true;return}$('#nav').hidden=false;
  $('#nav').innerHTML=tabs(m).map(([id,t])=>`<button class="${tab===id?'on':''}" data-a="tab" data-t="${id}">${esc(t)}</button>`).join('');
@@ -571,7 +603,7 @@ function render(){const m=M();$('#sub').textContent=m&&view==='sheet'?`${tname(m
 /* ---------- Events ---------- */
 function setPath(o,p,v){const k=p.split('.');let t=o;for(let i=0;i<k.length-1;i++)t=t[k[i]];t[k[k.length-1]]=v}
 document.addEventListener('change',e=>{const t=e.target,m=M();if(t.id==='pqfile'&&t.files[0]){ocrImage(t.files[0]);t.value='';return}if(t.id==='impf'){const r=new FileReader();r.onload=()=>{$('#impt').value=r.result};r.readAsText(t.files[0]);return}if(!m)return;
- if(t.dataset.p){setPath(m,t.dataset.p,t.value);if(t.dataset.p==='fmt'){fixInns(m)}save();if(t.tagName==='INPUT')setTimeout(syRender,0);else render();return}
+ if(t.dataset.p){setPath(m,t.dataset.p,t.value);if(t.dataset.p==='fmt'){fixInns(m)}if(t.dataset.p.startsWith('toss.')&&m.toss.won&&m.toss.el)m.first=m.toss.el==='bat'?m.toss.won:opp(m.toss.won);save();if(t.tagName==='INPUT')setTimeout(syRender,0);else render();return}
  if(t.dataset.team){const s=t.dataset.team,names=t.value.split('\n').map(x=>x.trim()).filter(Boolean);m.pl[s]=names.map((n,i)=>({n,age:m.pl[s][i]?.age||''}));fixInns(m);save();render();return}
  if(t.dataset.age){const[s,i]=t.dataset.age.split('.');m.pl[s][+i].age=t.value;save();render();return}
  if(t.dataset.calc){m.calc=m.calc||{lost:'',when:'1'};m.calc[t.dataset.calc]=t.value;save();render();return}
@@ -589,7 +621,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
   SY={url:u,key:k,since:0,dirty:Object.keys(DB.m),tomb:[],last:'',base:{}};saveSY();syMsg='Connecting…';render();(async()=>{await syPull();await syPush();render()})();break}
  case'syoff':SY={url:'',key:'',since:0,dirty:[],tomb:[],last:'',base:{}};saveSY();syMsg='';render();toast('Sync turned off on this device — matches stay here');break;
  case'synow':(async()=>{syStatus('Syncing…');await syPush();await syPull()})();break;
- case'open':DB.cur=d.id;store();syPull();{const mm=DB.m[d.id];tab=['A','B'].some(s=>mm.inn[s].some(i=>i.total!==''))?'sum':'info'}view='sheet';scrollTo(0,0);render();break;
+ case'open':DB.cur=d.id;store();syPull();{const mm=DB.m[d.id];fixInns(mm);tab=defaultTab(mm);innSeg='bat'}view='sheet';scrollTo(0,0);render();break;
  case'del':if(confirmDel!==d.id){confirmDel=d.id;render();break}delete DB.m[d.id];if(DB.cur===d.id)DB.cur=null;confirmDel=null;if(syOn()){SY.dirty=SY.dirty.filter(i=>i!==d.id);SY.tomb.push({id:d.id,updated:Date.now()});saveSY();clearTimeout(pushT);pushT=setTimeout(syPush,300)}store();render();break;
  case'tick':{const R=F[m.fmt],bs=opp(d.s),k=+d.k,i=+d.i,j=+d.j,inn=m.inn[bs][k];const mine=inn.ovs.map((o,x)=>o.b===i?x+1:0).filter(Boolean);
   if(j<mine.length){if(mine[j]===inn.ovs.length&&j===mine.length-1){inn.ovs.pop();save();render();toast('Over removed')}else toast('Only the most recent over can be removed — use Undo last over');break}
@@ -615,7 +647,13 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
   m.fmt=fk;for(const[s2,t2]of[['A',pq.home],['B',pq.away]])m.pl[s2]=t2.players.map((n,i)=>({n,age:m.pl[s2][i]?.age||''}));
   fixInns(m);pq=null;pqTxt='';save();render();toast('Teams and match details updated');break}
  case'useres':m.result=autoResult(m);save();render();break;
- case'tab':tab=d.t;scrollTo(0,0);render();break;
+ case'tab':tab=d.t;confirmFin=false;if(d.t==='inn'||d.t.startsWith('past-'))innSeg='bat';scrollTo(0,0);render();break;
+ case'seg':innSeg=d.v;confirmFin=false;render();break;
+ case'finish':{const q=seqOf(m),c=curIdx(m),{s:s2,k:k2}=q[c],inn=m.inn[s2][k2];if(inn.total===''){innSeg='bat';render();toast('Enter the innings total first');break}
+  if(!confirmFin){confirmFin=true;render();break}confirmFin=false;if(!inn.finish)inn.finish=nowHM();m.curInn=c+1;
+  if(m.curInn<q.length){const n=q[m.curInn],ni=m.inn[n.s][n.k];tab='inn';innSeg='bat';save();scrollTo(0,0);render();toast(`${ORD[m.curInn]} innings — ${tname(m,n.s)} batting`)}
+  else{tab='sum';save();scrollTo(0,0);render();toast('Match complete — summary ready')}break}
+ case'reopen':m.curInn=+d.i;tab='inn';innSeg='bat';save();scrollTo(0,0);render();toast('Innings reopened');break;
  case'print':{if(!m){toast('Open a match first');break}$('#printdoc').innerHTML=sumHTML(m);try{window.print()}catch(x){toast('Printing is blocked here — it works on the hosted site')}break}
  case'saveimg':saveImg(m);break;
  case'copy':{const t=d.w==='json'?JSON.stringify(m):summary(m);const out=$('#copyout');navigator.clipboard.writeText(t).then(()=>toast('Copied'),()=>{if(!out){tab='share';render();toast('Copy from the Share tab');return}out.hidden=false;out.value=t;out.select();toast('Select all and copy')});break}
