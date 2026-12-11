@@ -81,6 +81,10 @@ ul.g li{padding:7px 2px;border-bottom:1px solid var(--line)}
  .bwt td{border:0;padding:2px 4px}.bwt td:nth-child(2){grid-column:2/-1}.bwt td:first-child{grid-row:1;align-self:start;padding-top:6px}
  .bwt td[data-l]{grid-row:2;display:flex;align-items:center;justify-content:center;gap:6px;font-size:16px!important}.bwt td[data-l]::before{content:attr(data-l);font-size:12px;font-weight:700;color:var(--mut)}
  .bwt td[data-l="O"]{grid-column:2}.bwt td[data-l="M"]{grid-column:3}.bwt td[data-l="R"]{grid-column:4}.bwt td[data-l="W"]{grid-column:5}.bwt td.fig input{width:3em}}
+.fpp{margin-top:10px;padding:10px 12px;border-radius:8px;background:light-dark(#fff6e5,#2d2410);border:1px solid light-dark(#f5d79a,#5a4618);font-size:14px}
+.sm-sel{min-height:34px;border:1px solid var(--line);border-radius:6px;background:var(--card);padding:0 6px;font-size:14px}
+.pill.pp{background:var(--org);color:#2a1a00}
+.bx.on.pp{background:var(--org);border-color:var(--org);color:#2a1a00}
 .finbar{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-top:12px}
 @media(max-width:600px){.hero{padding:12px 14px;margin-bottom:10px}.hero .meta:last-child{display:none}.trow{margin-top:8px;gap:10px}.bdg{width:36px;height:36px}.trow .nm{font-size:15.5px}.trow .nm small{display:none}.res{margin-top:10px;padding:6px 10px;font-size:13.5px}
  .wrap{padding-top:10px}.pb{padding:12px}.ph{padding:11px 12px}.bx{width:34px;height:34px}}
@@ -164,10 +168,10 @@ const F={
   field:['Laws of Cricket fielding (no circle restrictions)','Points: outright win 10, 1st-innings lead 4, tie on 1st innings 2, draw 1 each','Bonus: 0.01 per run, 0.2 per wicket'],ref:'NTCA 2026-27 Rules pp. 64–68'},
  t20:{name:"CN Twenty/20 (men's grades)",overs:20,maxB:4,minB:5,mpo:3.75,minOv:5,extra:0,pp:'t20',drinks:[],inns:1,pts:'t20',
   cond:['20 overs, 75 minutes per innings; 10 min interval','Bowling: max 4 overs each; minimum 5 bowlers','No drinks breaks; no extra time','Minimum 5 overs a side (10 in finals)','Free hit after a no-ball; 2 short balls per over','Incoming batter ready within 90 seconds'],
-  field:['Overs 1–4: maximum 2 outside the circle','2 floating powerplay overs chosen by batters (overs 11–18), else overs 19–20','Other overs: maximum 5 outside','Reduced 2nd innings target: average rate × overs + 1 run per over lost','Tie: Super Over'],ref:'NTCA 2026-27 Rules pp. 69–77'},
+  field:['Overs 1–4: maximum 2 outside the circle','2 consecutive floating powerplay overs: batters choose to start them from over 11 to 19; if not taken, overs 19–20','Other overs: maximum 5 outside','Reduced 2nd innings target: average rate × overs + 1 run per over lost','Tie: Super Over'],ref:'NTCA 2026-27 Rules pp. 69–77'},
  wt20:{name:"Female GNC / Women's T20",overs:20,maxB:4,minB:5,mpo:3.75,minOv:10,extra:0,pp:'t20',drinks:[],inns:1,pts:'t20',
   cond:['12 players: 11 bat, 12 can bowl, 11 on field','Max 8 balls an over in overs 1–18; overs 19–20 need 6 legal balls','Bowling: max 4 overs each','No drinks breaks; 15 min interval','Minimum 10 overs a side'],
-  field:['Overs 1–4: maximum 2 outside','2 floating powerplay overs (overs 11–18)','Other overs: maximum 5 outside','Off-side wide: outside the 75 cm tramlines','DLS for interruptions; Super Over for ties'],ref:'NTCA 2026-27 Rules pp. 39–48, 78'},
+  field:['Overs 1–4: maximum 2 outside','2 consecutive floating powerplay overs: batters choose to start them from over 11 to 19; if not taken, overs 19–20','Other overs: maximum 5 outside','Off-side wide: outside the 75 cm tramlines','DLS for interruptions; Super Over for ties'],ref:'NTCA 2026-27 Rules pp. 39–48, 78'},
  o40:{name:"Over 40s Twenty/20",overs:20,maxB:4,minB:1,mpo:3.75,minOv:10,extra:0,pp:'none',drinks:[],inns:1,pts:'t20',
   cond:['Up to 12 players; innings closes at the 10th wicket','Batters retire at 40 runs; may return when all have batted','Two 75-minute sessions with a 10 min interval','Max 3 players aged 35–39 (not 1st/2nd grade last 2 seasons)'],
   field:['Max 5 fielders on the leg side','1 short-pitched ball per over','Free hit after a no-ball','Reduced 2nd innings: average rate × overs + 1 per over lost'],ref:'NTCA 2026-27 Rules pp. 79–84'},
@@ -277,9 +281,24 @@ function quota(m,n){const R=F[m.fmt];if(!R.maxB)return{max:Infinity};if(n>=R.ove
 function phases(m,n){const R=F[m.fmt];if(!n)return[];
  if(R.pp==='odi'){let p1=10,p3=10;if(n<50&&n>=25){p1=P1[n-25];p3=P3[n-25]}else if(n<25){p1=Math.max(1,Math.round(n*.2));p3=Math.round(n*.2)}const p2=n-p1-p3;return[[1,p1,2],[p1+1,p1+p2,4],[p1+p2+1,n,5]]}
  if(R.pp==='odi40')return[[1,Math.min(10,n),2],[11,n,4]];
- if(R.pp==='t20'){const fx=n>=16?4:n>=14?3:n>=10?2:Math.floor(n/5),fl=n>=20?2:n>=11?1:0;return[[1,fx,2],['float',fl,2,Math.floor(n/2)+1,n-2],[fx+1,n,5]]}
+ if(R.pp==='t20'){const fx=n>=16?4:n>=14?3:n>=10?2:Math.floor(n/5),fl=n>=20?2:n>=11?1:0;return[[1,fx,2],['float',fl,2,Math.floor(n/2)+1,n-1,Math.min(n-1,n-fl+1)],[fx+1,n,5]]}
  return[]}
-function phaseText(ph){return ph.map(p=>p[0]==='float'?(p[1]?`${p[1]} floating over${p[1]>1?'s':''} (overs ${p[3]}–${p[4]}): max 2 out`:''):`Overs ${p[0]}–${p[1]}: max ${p[2]} out`).filter(Boolean)}
+function phaseText(ph){return ph.map(p=>p[0]==='float'?(p[1]?`${p[1]} floating powerplay over${p[1]>1?'s':''}: batters may start ${p[1]>1?'them':'it'} from over ${p[3]} to ${p[4]}; if not taken, over${p[1]>1?'s':''} ${p[5]}${p[1]>1?'–'+(p[5]+p[1]-1):''} · max 2 out`:''):`Overs ${p[0]}–${p[1]}: max ${p[2]} out`).filter(Boolean)}
+function fppInfo(m,s,k){const R=F[m.fmt];if(R.pp!=='t20')return null;const n=maxOv(m,s,k);if(!n)return null;
+ const fx=n>=16?4:n>=14?3:n>=10?2:Math.floor(n/5),fl=n>=20?2:n>=11?1:0,from=Math.floor(n/2)+1,to=n-1,auto=Math.min(to,n-fl+1);
+ const inn=m.inn[s][k],start=inn.fpp?+inn.fpp:auto;return{n,fx,fl,from,to,auto,start,chosen:!!inn.fpp}}
+function fieldMax(m,s,k,o){const f=fppInfo(m,s,k);if(!f)return null;if(o<=f.fx)return[2,'Powerplay'];if(f.fl&&o>=f.start&&o<f.start+f.fl)return[2,f.chosen?'Floating powerplay':'Floating powerplay (not taken — automatic)'];return[5,'']}
+const ovr=(a,n)=>n>1?`overs ${a}–${a+n-1}`:`over ${a}`;
+function fppPanel(m,s,k){const f=fppInfo(m,s,k);if(!f)return'';const at=m.inn[s][k].ovs.length,nx=at+1;
+ if(!f.fl)return`<div class="fpp"><b>Powerplay:</b> overs 1–${f.fx} (max 2 out). No floating powerplay in a ${f.n}-over innings.</div>`;
+ const opts=Array.from({length:f.to-f.from+1},(_,i)=>f.from+i).map(o=>`<option value="${o}" ${f.chosen&&f.start===o?'selected':''}>${ovr(o,f.fl)}</option>`).join('');
+ const sel=`<select class="sm-sel" data-fpp="${s}.${k}" aria-label="Floating powerplay start"><option value="">${f.chosen?'Clear (automatic)':'Set start over…'}</option>${opts}</select>`;
+ let main;
+ if(f.chosen)main=`<span class="pill pp">Taken: ${ovr(f.start,f.fl)}</span>`;
+ else if(nx<f.from)main=`<span class="mut">Can be taken from over ${f.from}. If not taken: ${ovr(f.auto,f.fl)}.</span>`;
+ else if(nx<=f.to&&nx<f.auto)main=`<button class="btn org sm" data-a="fpp" data-s="${s}" data-k="${k}" data-v="${nx}">Batters take it from over ${nx}</button><span class="small mut">If not taken: ${ovr(f.auto,f.fl)}</span>`;
+ else main=`<span class="pill pp">Not taken — automatic ${ovr(f.auto,f.fl)}</span>`;
+ return`<div class="fpp"><div><b>Floating powerplay</b> <span class="small mut">· fixed overs 1–${f.fx} · max 2 out</span></div><div class="row" style="margin-top:6px">${main}${sel}</div></div>`}
 function spells(ovs,b){const mine=ovs.map((o,i)=>o.b===b?i+1:0).filter(Boolean);const sp=[];for(const o of mine){const l=sp[sp.length-1];if(l&&o-l.end===2){l.end=o;l.n++}else sp.push({start:o,end:o,n:1})}return sp}
 function oversStr(inn){return inn.oversTxt||String(inn.ovs.length)}
 function wkCount(m,s,k){const inn=m.inn[s][k];if(F[m.fmt].unl)return inn.bats.reduce((a,b)=>a+(+b.outs||0),0);return inn.bats.filter(b=>OUTISH(b.how)).length}
@@ -400,6 +419,7 @@ function innView(m,idx,past){const q=seqOf(m),{s,k}=q[idx],inn=m.inn[s][k],R=F[m
   :`<div class="finbar"><p class="small" style="margin:0 0 8px">${inn.total===''?'<span class="flag">Enter the innings total on the Batters list before finishing.</span>':`<b>${esc(tname(m,s))} ${esc(inn.total)}/${wk(m,s,k)}</b> (${esc(oversStr(inn))} ov)`}</p>
    <button class="btn ${confirmFin?'org':'pri'}" style="width:100%" data-a="finish">${confirmFin?'Tap again to confirm':nxt?`Finish ${ORD[idx]} innings → ${esc(tname(m,nxt.s))} bat`:'Finish innings → match summary'}</button></div>`;
  return`<section class="ihead"><div class="row" style="justify-content:space-between"><div><div class="small mut">${ORD[idx]} innings${past?' · finished':''}</div><h2 style="font-size:21px">${esc(tname(m,s))} batting</h2><div class="small mut">${esc(tname(m,b))} bowling</div></div><div class="num" style="font-size:28px;font-weight:700">${esc(sc)}</div></div>
+ ${fppPanel(m,s,k)}
  <div class="seg"><button class="${innSeg==='bat'?'on':''}" data-a="seg" data-v="bat">${esc(tshort(m,s))} batters</button><button class="${innSeg==='bowl'?'on':''}" data-a="seg" data-v="bowl">${esc(tshort(m,b))} bowlers</button></div></section>
  ${innSeg==='bat'?pgBat(m,s,k):pgBowl(m,b,k)}
  ${fin}${done&&!past?`<div class="row" style="margin-top:10px"><span class="small mut">Finished:</span>${done}</div>`:''}`}
@@ -423,6 +443,7 @@ function sumHTML(m){const R=F[m.fmt],res=m.result||autoResult(m);
   <table class="s-tb"><thead><tr><th>Batter</th><th></th><th class="n">R</th></tr></thead><tbody>${bat.join('')||'<tr><td colspan="3" class="s-d">No batting details entered</td></tr>'}</tbody></table>
   ${dnb.length?`<p class="s-x"><b>Did not bat:</b> ${dnb.map(esc).join(', ')}</p>`:''}
   ${fow?`<p class="s-x"><b>Fall of wickets:</b> ${fow}</p>`:''}
+  ${(()=>{const f=fppInfo(m,s,k);return f?`<p class="s-x"><b>Powerplay:</b> overs 1–${f.fx}${f.fl?` · floating ${ovr(f.start,f.fl)} (${f.chosen?'taken by batters':'automatic'})`:''}</p>`:''})()}
   ${inn.start||inn.finish?`<p class="s-x"><b>Innings time:</b> ${esc(inn.start||'?')} – ${esc(inn.finish||'?')}</p>`:''}
   ${bowl?`<table class="s-tb"><thead><tr><th>Bowler</th><th class="n">O</th><th class="n">M</th><th class="n">R</th><th class="n">W</th><th class="n">Econ</th></tr></thead><tbody>${bowl}</tbody></table>`:''}</div>`}
  const rain=m.rain.filter(r=>r.stop||r.res||r.lost).map(r=>`${esc(r.stop||'?')}–${esc(r.res||'?')} (${esc(r.lost||diff(r.stop,r.res)||'?')} min lost${r.at?', at '+esc(r.at)+' ov':''}${r.sc?', '+esc(r.sc)+'/'+esc(r.wk||0):''})`);
@@ -514,7 +535,7 @@ function pgBowl(m,s,k){const R=F[m.fmt],bs=opp(s),inn=m.inn[bs][k],n=maxOv(m,bs,
  const used=new Set(inn.ovs.map(o=>o.b)).size;
  const flags=[];const at=inn.ovs.length;
  if(R.drinks.includes(at)&&at)flags.push(`<span class="pill">Drinks due — ${at} overs bowled</span>`);
- const ph=phases(m,n||0).find(p=>p[0]!=='float'&&at+1>=p[0]&&at+1<=p[1]);if(ph&&(!n||at<n))flags.push(`<span class="pill">Over ${at+1}: max ${ph[2]} outside the circle</span>`);
+ const fmx=fieldMax(m,bs,k,at+1);if(fmx){if(!n||at<n)flags.push(`<span class="pill ${fmx[0]===2?'pp':''}">Over ${at+1}: ${fmx[1]?esc(fmx[1])+' — ':''}max ${fmx[0]} outside the circle</span>`)}else{const ph=phases(m,n||0).find(p=>p[0]!=='float'&&at+1>=p[0]&&at+1<=p[1]);if(ph&&(!n||at<n))flags.push(`<span class="pill">Over ${at+1}: max ${ph[2]} outside the circle</span>`)}
  if(q.top){const atMax=m.pl[s].filter((_,i)=>inn.ovs.filter(o=>o.b===i).length>q.per).length;if(atMax>q.top)flags.push(`<span class="pill r">${atMax} bowlers past ${q.per} overs — only ${q.top} allowed</span>`)}
  if(n&&at>=n)flags.push(`<span class="pill">Innings overs complete (${n})</span>`);
  const rows=m.pl[s].map((p,i)=>{const mine=inn.ovs.map((o,j)=>o.b===i?j+1:0).filter(Boolean);const age=AGE[p.age];
@@ -525,14 +546,14 @@ function pgBowl(m,s,k){const R=F[m.fmt],bs=opp(s),inn=m.inn[bs][k],n=maxOv(m,bs,
    else if(sp.some(x=>x.n>age[0]))warn=`Spell over ${age[0]} (${p.age})`;
    else if(cur&&cur.n>=age[0]){const back=cur.end+2*cur.n+1;if(at+1<back)warn=`Rest — may bowl again from over ${back}`}}
   const cells=Array.from({length:boxes},(_,j)=>{const ov=mine[j];const isLast=ov&&ov===at;const can=!ov&&j===mine.length;
-   return`<button class="bx ${ov?'on':''} ${ov&&j>=q.max?'mx':''} ${can?'next':''} ${!ov&&!can?'off':''}" data-a="tick" data-s="${s}" data-k="${k}" data-i="${i}" data-j="${j}" aria-label="${esc(p.n)} over ${j+1}${ov?', bowled as over '+ov:''}" title="${ov?'Innings over '+ov+(inn.ovs[ov-1].t?' at '+inn.ovs[ov-1].t:''):''}">${ov||''}</button>`}).join('');
+   return`<button class="bx ${ov?'on':''} ${ov&&fieldMax(m,bs,k,ov)?.[0]===2?'pp':''} ${ov&&j>=q.max?'mx':''} ${can?'next':''} ${!ov&&!can?'off':''}" data-a="tick" data-s="${s}" data-k="${k}" data-i="${i}" data-j="${j}" aria-label="${esc(p.n)} over ${j+1}${ov?', bowled as over '+ov:''}" title="${ov?'Innings over '+ov+(inn.ovs[ov-1].t?' at '+inn.ovs[ov-1].t:''):''}">${ov||''}</button>`}).join('');
   return`<tr><td class="c">${i+1}</td><td><div class="bn"><b>${esc(p.n)}</b>${R.age?`<select data-age="${s}.${i}" aria-label="Age group">${Object.keys(AGE).map(a=>`<option ${p.age===a?'selected':''} value="${a}">${a||'Open'}</option>`).join('')}</select>`:''}</div>${warn?`<div class="flag">${warn}</div>`:''}<div class="boxes" style="margin-top:4px">${cells}</div></td><td class="c num ov" data-l="O" style="font-size:20px">${mine.length||''}</td><td class="c fig" data-l="M"><input data-p="inn.${bs}.${k}.bf.${i}.m" value="${esc(inn.bf[i]?.m)}" inputmode="numeric" aria-label="Maidens"></td><td class="c fig" data-l="R"><input data-p="inn.${bs}.${k}.bf.${i}.r" value="${esc(inn.bf[i]?.r)}" inputmode="numeric" aria-label="Runs conceded"></td><td class="c num" data-l="W" style="font-size:18px">${wkOf(m,bs,k,i)||''}</td></tr>`}).join('');
  return`<section class="pg" id="bowl-${s}-${k}"><div class="ph"><h2>${esc(tname(m,s))} – bowlers${R.inns>1?' · innings '+innNo(m,bs,k):''}</h2><p>Tap the next box when each over is completed | ${q.max===Infinity?'no over limit':'max '+q.max+' per bowler'}</p></div><div class="pb">
  <div class="row" style="justify-content:space-between"><span>Against: <b>${esc(tname(m,bs))}</b></span><button class="btn sm" data-a="undoov" data-s="${bs}" data-k="${k}" ${at?'':'disabled'}>Undo last over</button></div>
  <div style="margin:6px 0">${flags.join('')}</div>
  <div class="scroll"><table class="bwt"><thead><tr><th class="c">#</th><th>Bowler · tap box per over</th><th class="c">O</th><th class="c">M</th><th class="c">R</th><th class="c">W</th></tr></thead><tbody>${rows}</tbody></table></div>
  <div class="tot"><label>Innings overs<input class="ln" value="${at}${inn.oversTxt?' ('+esc(inn.oversTxt)+')':''}" readonly></label><label>Bowlers used<input class="ln" value="${used}${R.minB>1?' of min '+R.minB:''}" readonly></label><label>Time${''}<div class="row" style="flex-wrap:nowrap">${inp(`inn.${bs}.${k}.time`,inn.time,'type="time"')}<button class="now" data-a="now" data-p="inn.${bs}.${k}.time">Now</button></div></label></div>
- <p class="small mut">${R.unl||m.fmt==='gu14'?'Overs are 6 balls including extras.':'Wides/No-balls counted as extra balls.'} The previous over's bowler can't take the next over. M and R are optional — W fills from the batters' dismissals.</p></div>${pf(m,s===m.first?6:4)}</section>`}
+ <p class="small mut">${R.unl||m.fmt==='gu14'?'Overs are 6 balls including extras.':'Wides/No-balls counted as extra balls.'} The previous over's bowler can't take the next over. M and R are optional — W fills from the batters' dismissals.${fppInfo(m,bs,k)?' Orange boxes are powerplay overs.':''}</p></div>${pf(m,s===m.first?6:4)}</section>`}
 function pgBat(m,s,k){const R=F[m.fmt],inn=m.inn[s][k],o=m.pl[opp(s)],key=`inn.${s}.${k}`;
  const bopts=v=>'<option value=""></option>'+o.map((p,i)=>`<option value="${i}" ${String(v)===String(i)?'selected':''}>${esc(p.n)}</option>`).join('');
  const rows=m.pl[s].map((p,i)=>{const b=inn.bats[i],kk=`${key}.bats.${i}`;
@@ -605,6 +626,7 @@ function setPath(o,p,v){const k=p.split('.');let t=o;for(let i=0;i<k.length-1;i+
 document.addEventListener('change',e=>{const t=e.target,m=M();if(t.id==='pqfile'&&t.files[0]){ocrImage(t.files[0]);t.value='';return}if(t.id==='impf'){const r=new FileReader();r.onload=()=>{$('#impt').value=r.result};r.readAsText(t.files[0]);return}if(!m)return;
  if(t.dataset.p){setPath(m,t.dataset.p,t.value);if(t.dataset.p==='fmt'){fixInns(m)}if(t.dataset.p.startsWith('toss.')&&m.toss.won&&m.toss.el)m.first=m.toss.el==='bat'?m.toss.won:opp(m.toss.won);save();if(t.tagName==='INPUT')setTimeout(syRender,0);else render();return}
  if(t.dataset.team){const s=t.dataset.team,names=t.value.split('\n').map(x=>x.trim()).filter(Boolean);m.pl[s]=names.map((n,i)=>({n,age:m.pl[s][i]?.age||''}));fixInns(m);save();render();return}
+ if(t.dataset.fpp){const[s2,k2]=t.dataset.fpp.split('.');m.inn[s2][+k2].fpp=t.value?+t.value:'';save();render();toast(t.value?`Floating powerplay set: ${ovr(+t.value,fppInfo(m,s2,+k2).fl)}`:'Floating powerplay cleared — automatic');return}
  if(t.dataset.age){const[s,i]=t.dataset.age.split('.');m.pl[s][+i].age=t.value;save();render();return}
  if(t.dataset.calc){m.calc=m.calc||{lost:'',when:'1'};m.calc[t.dataset.calc]=t.value;save();render();return}
  if(t.id==='impf'){const r=new FileReader();r.onload=()=>{$('#impt').value=r.result};r.readAsText(t.files[0])}});
@@ -630,6 +652,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
   if(last&&last.b===i){toast(`${m.pl[d.s][i].n} bowled the previous over — can't bowl consecutive overs`);break}
   if(mine.length>=q.max){toast(`${m.pl[d.s][i].n} has reached the ${q.max}-over limit`);break}
   inn.ovs.push({b:i,t:nowHM()});if(!inn.start&&inn.ovs.length===1)inn.start=inn.ovs[0].t;save();render();
+  {const f=fppInfo(m,bs,k),nx=inn.ovs.length+1;if(f&&f.fl){if(nx===f.from&&!f.chosen){toast(`Floating powerplay can now be taken (start over ${f.from}–${f.to})`);break}if(nx===f.start){toast(`Over ${nx}: floating powerplay${f.chosen?'':' (automatic)'} — max 2 outside`);break}}}
   const at=inn.ovs.length;if(F[m.fmt].drinks.includes(at))toast(`Drinks break — end of over ${at}`);else if(n&&at===n)toast('Innings overs complete');break}
  case'undoov':{const inn=m.inn[d.s][+d.k];inn.ovs.pop();save();render();toast('Last over removed');break}
  case'now':setPath(m,d.p,nowHM());save();render();break;
@@ -653,6 +676,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
   if(!confirmFin){confirmFin=true;render();break}confirmFin=false;if(!inn.finish)inn.finish=nowHM();m.curInn=c+1;
   if(m.curInn<q.length){const n=q[m.curInn],ni=m.inn[n.s][n.k];tab='inn';innSeg='bat';save();scrollTo(0,0);render();toast(`${ORD[m.curInn]} innings — ${tname(m,n.s)} batting`)}
   else{tab='sum';save();scrollTo(0,0);render();toast('Match complete — summary ready')}break}
+ case'fpp':{const inn=m.inn[d.s][+d.k];inn.fpp=+d.v;save();render();toast(`Floating powerplay: ${ovr(+d.v,fppInfo(m,d.s,+d.k).fl)} — max 2 outside`);break}
  case'reopen':m.curInn=+d.i;tab='inn';innSeg='bat';save();scrollTo(0,0);render();toast('Innings reopened');break;
  case'print':{if(!m){toast('Open a match first');break}$('#printdoc').innerHTML=sumHTML(m);try{window.print()}catch(x){toast('Printing is blocked here — it works on the hosted site')}break}
  case'saveimg':saveImg(m);break;
