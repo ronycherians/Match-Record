@@ -247,13 +247,13 @@ async function syPush(){if(!syOn()||busyPush)return;if(!busyPull)await syPull();
  catch(e){syStatus(e.message&&!/fetch|network|load/i.test(e.message)?'Sync error: '+e.message:'Offline — changes are saved here and will sync when back online',true)}
  finally{busyPush=false;if(SY.dirty.some(i=>DB.m[i]&&DB.m[i].updated!==sent[i])){clearTimeout(pushT);pushT=setTimeout(syPush,1500)}}}
 async function syPull(){if(!syOn()||busyPull)return;busyPull=true;
- try{const u=SY.url+(SY.url.includes('?')?'&':'?')+'op=list&key='+encodeURIComponent(SY.key)+'&since='+(SY.since||0);
-  const r=await (await fetch(u)).json();if(!r.ok)throw new Error(r.error||'error');let changed=false;
+ try{
+  const r=await (await fetch(SY.url,{method:'POST',body:JSON.stringify({key:SY.key,op:'list',since:SY.since||0})})).json();if(!r.ok)throw new Error(r.error||'error');let changed=false;
   for(const it of r.matches){const loc=DB.m[it.id];
    if(it.deleted){delete SY.base[it.id];if(loc&&(loc.updated||0)<=it.updated){delete DB.m[it.id];SY.dirty=SY.dirty.filter(i=>i!==it.id);if(DB.cur===it.id){DB.cur=null;if(view==='sheet')view='list'}changed=true}continue}
    if(loc&&(loc.updated||0)>=it.updated&&!SY.dirty.includes(it.id))continue;
    if(loc&&SY.base[it.id]===it.data)continue;
-   try{const rem=JSON.parse(it.data);
+   try{if(!/^[A-Za-z0-9_-]{1,40}$/.test(String(it.id)))continue;const rem=cleanMatch(JSON.parse(it.data));if(rem.id!==it.id)continue;
     if(loc&&SY.dirty.includes(it.id)){const base=SY.base[it.id]?JSON.parse(SY.base[it.id]):{};const mg=mrg(base,loc,rem);mg.updated=Math.max(Date.now(),it.updated+1);DB.m[it.id]=mg;SY.base[it.id]=it.data}
     else{DB.m[it.id]=rem;SY.base[it.id]=it.data;SY.dirty=SY.dirty.filter(i=>i!==it.id)}changed=true}catch(e){}}
   SY.since=r.now-5000;SY.last=nowHM();saveSY();if(changed){store();syRender()}syStatus('Synced at '+SY.last)}
@@ -272,6 +272,28 @@ const fmtDate=d=>{if(!d)return'';const[y,mo,da]=d.split('-').map(Number);return 
 const toast=t=>{const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>e.hidden=true,2600)};
 const opp=s=>s==='A'?'B':'A';
 
+/* ---------- Checking matches that arrive from files or sync ---------- */
+const S_=(v,n=300)=>v==null?'':String(v).slice(0,n);
+const N_=v=>{const x=Number(v);return Number.isFinite(x)?x:0};
+const T_=v=>/^\d{1,2}:\d{2}$/.test(String(v||''))?String(v):'';
+const I_=v=>v===''||v==null?'':String(Math.max(0,Math.floor(N_(v))));
+const ARR=(v,n)=>Array.isArray(v)?v.slice(0,n):[];
+function cleanMatch(o){if(!o||typeof o!=='object'||!o.pl||!o.inn)throw new Error('not a match');
+ const id=/^[A-Za-z0-9_-]{1,40}$/.test(String(o.id||''))?String(o.id):'m'+Date.now();
+ const meta={};for(const k of['grade','home','hs','away','as','venue','date','start','ump','scorer','coaches'])meta[k]=S_(o.meta&&o.meta[k],200);
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(meta.date))meta.date='';meta.start=T_(meta.start);meta.hs=meta.hs.slice(0,4);meta.as=meta.as.slice(0,4);
+ const side=v=>v==='A'||v==='B'?v:'';const pl={},inn={};
+ for(const s of['A','B']){pl[s]=ARR(o.pl[s],30).map(p=>({n:S_(p&&p.n,80),age:Object.prototype.hasOwnProperty.call(AGE,p&&p.age)?p.age:''}));
+  inn[s]=ARR(o.inn[s],2).map(x=>{x=x||{};const bf={};if(x.bf&&typeof x.bf==='object')for(const[k,v]of Object.entries(x.bf).slice(0,30))if(/^\d{1,2}$/.test(k))bf[k]={m:S_(v&&v.m,3),r:S_(v&&v.r,4)};
+   return{ovs:ARR(x.ovs,300).map(v=>({b:Math.min(29,Math.max(0,Math.floor(N_(v&&v.b)))),t:T_(v&&v.t)})),
+    bats:ARR(x.bats,30).map(b=>{b=b||{};return{time:T_(b.time),ob:S_(b.ob,8),how:HOW.includes(b.how)?b.how:'',bw:I_(b.bw),f:I_(b.f),r:S_(b.r,5),outs:S_(b.outs,3)}}),
+    total:S_(x.total,6),wk:S_(x.wk,3),oversTxt:S_(x.oversTxt,6),start:T_(x.start),finish:T_(x.finish),rev:S_(x.rev,4),target:S_(x.target,6),par:S_(x.par,6),time:T_(x.time),fpp:x.fpp?Math.floor(N_(x.fpp)):'',bf}})}
+ const m={id,fmt:F[o.fmt]?o.fmt:'od50',created:N_(o.created)||Date.now(),updated:N_(o.updated)||Date.now(),meta,pl,inn,
+  toss:{won:side(o.toss&&o.toss.won),el:['bat','bowl'].includes(o.toss&&o.toss.el)?o.toss.el:''},first:side(o.first)||'A',curInn:Math.min(4,Math.max(0,Math.floor(N_(o.curInn)))),
+  rain:ARR(o.rain,10).map(r=>{r=r||{};return{stop:T_(r.stop),res:T_(r.res),lost:S_(r.lost,4),at:S_(r.at,6),sc:S_(r.sc,5),wk:S_(r.wk,3)}}),
+  inc:ARR(o.inc,12).map(t=>S_(t,200)),result:S_(o.result,200),calc:{lost:S_(o.calc&&o.calc.lost,4),when:o.calc&&o.calc.when==='2'?'2':'1'}};
+ if(!m.rain.length)m.rain=[{stop:'',res:'',lost:'',at:'',sc:'',wk:''}];while(m.inc.length<7)m.inc.push('');
+ return m}
 /* ---------- Model ---------- */
 const blankInn=n=>({ovs:[],bats:Array.from({length:n},()=>({time:'',ob:'',how:'',bw:'',f:'',r:'',outs:''})),total:'',wk:'',oversTxt:'',start:'',finish:'',rev:'',target:'',par:'',time:''});
 function newMatch(fk,src){const R=F[fk];const s=src||{grade:'',home:'',hs:'',away:'',as:'',venue:'',date:today(),start:'',ump:'',A:[],B:[]};
@@ -371,13 +393,13 @@ function parsePlayHQ(info,teamsTxt){
  return{fmt:pqFormat(f.Format||'',f.Grade||''),formatText:f.Format||'',grade:(f.Grade||'').replace(/^CN\s+/,''),venue:f.Venue||'',date:dt.date||'',start:dt.start||'',ump:(f.Umpires||'').split(/,|\n/).map(s=>s.trim()).filter(Boolean).join(' / '),coaches:(f.Coaches||'').split('\n').join(' · '),home:T[0],away:T[1]}}
 
 const TV='5.1.1';let tessP=null,pq=null,pqTxt='',pqBusy='';
-function loadTess(){if(window.Tesseract)return Promise.resolve();if(tessP)return tessP;tessP=new Promise((ok,no)=>{const sc=document.createElement('script');sc.src=`https://cdn.jsdelivr.net/npm/tesseract.js@${TV}/dist/tesseract.min.js`;sc.onload=ok;sc.onerror=()=>{tessP=null;no(new Error('load'))};document.head.appendChild(sc)});return tessP}
+function loadTess(){if(window.Tesseract)return Promise.resolve();if(tessP)return tessP;tessP=new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='vendor/tesseract/tesseract.min.js';sc.onload=ok;sc.onerror=()=>{tessP=null;no(new Error('load'))};document.head.appendChild(sc)});return tessP}
 function pqStatus(t){pqBusy=t;const e=document.getElementById('pqstat');if(e)e.textContent=t}
 async function ocrImage(blob){
  pqStatus('Loading text reader (first time takes a few seconds)…');
  try{await loadTess()}catch(e){pqStatus('');toast('Could not load the text reader — check your internet, or paste the text instead');return}
  let stage='Reading';
- const w=await Tesseract.createWorker('eng',1,{workerPath:`https://cdn.jsdelivr.net/npm/tesseract.js@${TV}/dist/worker.min.js`,corePath:`https://cdn.jsdelivr.net/npm/tesseract.js-core@${TV}`,langPath:'https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng@1.0.0/4.0.0_best_int',
+ const w=await Tesseract.createWorker('eng',1,{workerPath:new URL('vendor/tesseract/worker.min.js',location.href).href,corePath:new URL('vendor/tesseract/core',location.href).href,langPath:new URL('vendor/tesseract/lang',location.href).href,
   logger:m=>{if(m.status==='recognizing text')pqStatus(`${stage}… ${Math.round(m.progress*100)}%`);else pqStatus('Preparing: '+m.status)}});
  try{const bm=await createImageBitmap(blob),W=bm.width,H=bm.height;
   stage='Finding columns';const r=await w.recognize(blob,{},{blocks:true});
@@ -486,7 +508,7 @@ function pgSum(m){return`<section class="pg"><div class="ph"><h2>Match summary</
  <div id="sumbox">${sumHTML(m)}</div></div></section>`}
 
 let h2cP=null;
-function loadH2C(){if(window.html2canvas)return Promise.resolve();if(h2cP)return h2cP;h2cP=new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';sc.onload=ok;sc.onerror=()=>{h2cP=null;no()};document.head.appendChild(sc)});return h2cP}
+function loadH2C(){if(window.html2canvas)return Promise.resolve();if(h2cP)return h2cP;h2cP=new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='vendor/html2canvas.min.js';sc.onload=ok;sc.onerror=()=>{h2cP=null;no()};document.head.appendChild(sc)});return h2cP}
 async function saveImg(m){if(!m)return;toast('Making the image…');
  try{await loadH2C()}catch(e){toast('Could not load the image maker — check your internet');return}
  const host=document.createElement('div');host.style.cssText='position:fixed;left:-10000px;top:0;width:820px;background:#eef1f5;padding:16px';host.innerHTML=sumHTML(m);document.body.appendChild(host);
@@ -502,7 +524,7 @@ function vList(){const list=Object.values(DB.m).sort((a,b)=>b.updated-a.updated)
  <div class="pages"><section class="pg"><div class="ph"><h2>Next game</h2><p>Paste the PlayHQ match info &amp; teams to start a match record</p></div><div class="pb">${pqPanel('new')}</div></section>
  <section class="pg"><div class="ph"><h2>Match records</h2><p>${syOn()?'Saved on this device and synced to your Google Sheet':'Every entry saves on this device as you type'}</p></div><div class="pb">
  ${list.length?`<div class="list">${list.map(m=>`<div class="mi"><div><div class="small mut">${esc(fmtDate(m.meta.date))} · ${esc(m.meta.grade||F[m.fmt].name)}${m.meta.venue?' · '+esc(m.meta.venue):''}</div>${['A','B'].map(s=>`<div class="mt">${badge(m,s)}<b>${esc(tname(m,s))}</b><span class="num">${esc(scoreTxt(m,s))}</span></div>`).join('')}<div class="rs">${esc(m.result||autoResult(m)||'')}</div></div>
-  <div class="row"><button class="btn pri" data-a="open" data-id="${m.id}">Open</button><button class="btn" data-a="del" data-id="${m.id}">${confirmDel===m.id?'Confirm delete':'Delete'}</button></div></div>`).join('')}</div>`:'<p>No match records yet.</p>'}
+  <div class="row"><button class="btn pri" data-a="open" data-id="${esc(m.id)}">Open</button><button class="btn" data-a="del" data-id="${esc(m.id)}">${confirmDel===m.id?'Confirm delete':'Delete'}</button></div></div>`).join('')}</div>`:'<p>No match records yet.</p>'}
  ${syncBox()}
  <div class="row" style="margin-top:14px"><button class="btn" data-a="newm">Blank match record</button><button class="btn" data-a="sample">Load Riverside v Mowbray (5 Dec)</button><button class="btn" data-a="imp">Import match file</button></div>
  <div id="impbox" hidden style="margin-top:10px"><input type="file" id="impf" accept=".json,application/json"><textarea class="ln" id="impt" placeholder="…or paste a copied match file here"></textarea><button class="btn pri" data-a="impgo">Import</button></div></div></section></div>`}
@@ -692,7 +714,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  case'copy':{const t=d.w==='json'?JSON.stringify(m):summary(m);const out=$('#copyout');navigator.clipboard.writeText(t).then(()=>toast('Copied'),()=>{if(!out){tab='share';render();toast('Copy from the Share tab');return}out.hidden=false;out.value=t;out.select();toast('Select all and copy')});break}
  case'dl':try{const bl=new Blob([JSON.stringify(m)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download=(tshort(m,'A')+'-v-'+tshort(m,'B')+'-'+(m.meta.date||'')).replace(/[^\w.-]/g,'_')+'.json';a.click();toast('If nothing downloads here, use Copy match file')}catch(x){toast('Use Copy match file')}break;
  case'imp':$('#impbox').hidden=false;break;
- case'impgo':try{const o=JSON.parse($('#impt').value);if(!o.pl||!o.inn)throw 0;o.id=DB.m[o.id]?'m'+Date.now():o.id;DB.m[o.id]=o;DB.cur=o.id;save();view='sheet';render();toast('Imported')}catch(x){toast('That is not a match file')}break;
+ case'impgo':try{const o=cleanMatch(JSON.parse($('#impt').value));if(DB.m[o.id])o.id='m'+Date.now();DB.m[o.id]=o;DB.cur=o.id;save();view='sheet';render();toast('Imported')}catch(x){toast('That is not a match file')}break;
  }});
 function summary(m){const R=F[m.fmt],L=[`${tname(m,'A')} v ${tname(m,'B')}`,`${m.meta.grade||''} · ${R.name}`,`${m.meta.venue} · ${fmtDate(m.meta.date)} · start ${m.meta.start}`,`Umpires: ${m.meta.ump}`];
  if(m.toss.won)L.push(`Toss: ${tname(m,m.toss.won)}, elected to ${m.toss.el}`);
@@ -709,6 +731,7 @@ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=
 if(/iphone|ipad/i.test(navigator.userAgent)&&!navigator.standalone){const b=$('#instbtn');if(b)b.hidden=false}
 window.addEventListener('appinstalled',()=>{const b=$('#instbtn');if(b)b.hidden=true});
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')&&!/claude\.ai|claudeusercontent/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
+for(const[k,v]of Object.entries(DB.m||{})){try{const c=cleanMatch(v);if(c.id!==k)delete DB.m[k];else DB.m[k]=c}catch(e){}}if(DB.cur&&!DB.m[DB.cur]){DB.cur=null;view='list'}
 render();if(syOn()){syPull();syPush()}
 }
 </script>

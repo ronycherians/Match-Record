@@ -1,5 +1,7 @@
 /**
+ * @OnlyCurrentDoc
  * Match Record Sheet — sync between devices.
+ * Access is limited to the one Google Sheet this script is attached to.
  * Paste this into Extensions > Apps Script of a new Google Sheet,
  * change SYNC_CODE below, then Deploy > New deployment > Web app
  * (Execute as: Me, Who has access: Anyone).
@@ -22,7 +24,10 @@ function json_(o) {
   return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
 }
 
-function doGet(e) { return handle_(e.parameter || {}); }
+function doGet() {
+  // No data is ever returned to a plain web address; the app talks to this script by POST only.
+  return ContentService.createTextOutput('Match Record sync is running.');
+}
 
 function doPost(e) {
   let p = {};
@@ -32,7 +37,8 @@ function doPost(e) {
 
 function handle_(p) {
   if (SYNC_CODE === 'change-this-to-your-own-code') return json_({ ok: false, error: 'Set SYNC_CODE in the script first' });
-  if (p.key !== SYNC_CODE) return json_({ ok: false, error: 'Wrong sync code' });
+  if (typeof p.key !== 'string' || p.key.length < 12) return json_({ ok: false, error: 'Wrong sync code' });
+  if (p.key !== SYNC_CODE) { Utilities.sleep(800); return json_({ ok: false, error: 'Wrong sync code' }); }
   const sh = sheet_();
 
   if (p.op === 'list') {
@@ -54,7 +60,7 @@ function handle_(p) {
       const now = Date.now();
       const saved = [];
       (p.matches || []).forEach(m => {
-        if (!m || !m.id) return;
+        if (!m || !/^[A-Za-z0-9_-]{1,40}$/.test(String(m.id))) return;
         const rowNo = at[m.id];
         if (rowNo && Number(values[rowNo - 1][1]) > Number(m.updated)) return; // newer copy already stored
         const data = m.deleted ? '' : String(m.data || '');

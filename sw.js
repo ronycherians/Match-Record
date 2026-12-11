@@ -1,8 +1,8 @@
 /* Match Record Sheet — offline support.
    The page itself: network first (so updates show straight away), saved copy when offline.
    Fonts and libraries: saved after first use. Sync calls to Google are never cached. */
-const VERSION = 'mr-v1';
-const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/favicon-64.png'];
+const VERSION = 'mr-v2';
+const SHELL = ['./vendor/html2canvas.min.js', './', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/favicon-64.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -26,7 +26,7 @@ self.addEventListener('fetch', e => {
     return;
   }
 
-  const cdn = /(fonts\.googleapis\.com|fonts\.gstatic\.com|cdn\.jsdelivr\.net|cdnjs\.cloudflare\.com)$/.test(url.hostname);
+  const cdn = /(fonts\.googleapis\.com|fonts\.gstatic\.com)$/.test(url.hostname);
   if (url.origin === location.origin || cdn) {
     e.respondWith(
       caches.match(req).then(hit => {
