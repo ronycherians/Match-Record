@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Match Record Sheet</title>
+<meta name="theme-color" content="#0b2e5e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Match Record">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/favicon-64.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@600;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -26,7 +34,7 @@ button,select,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
 </head>
 <body>
 <style>
-.top{background:var(--navy);color:#fff;padding:10px max(4vw,12px);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.top{background:var(--navy);color:#fff;padding:calc(10px + env(safe-area-inset-top,0px)) max(4vw,12px) 10px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 .top h1{font-size:21px;letter-spacing:.01em;margin-inline-end:auto;display:flex;align-items:center;gap:10px}
 .top h1 .lg{width:36px;height:36px;border-radius:50%;background:var(--org);color:var(--navy);display:grid;place-items:center;font:700 15px "Roboto Condensed",Roboto,Arial,sans-serif;flex:none}
 .top h1 small{display:block;font:400 12.5px Roboto;opacity:.75;letter-spacing:0}
@@ -93,7 +101,7 @@ ul.g li{padding:7px 2px;border-bottom:1px solid var(--line)}
 </style>
 <header class="top">
  <h1 id="ttl"><span class="lg">MR</span><span>Match Record<small id="sub">Cricket North 2026-27 · all formats</small></span></h1>
- <div class="tb"><button data-a="list">Matches</button><button data-a="newm">+ New match</button><button data-a="print">Print summary</button></div>
+ <div class="tb"><button data-a="install" id="instbtn" hidden>Install app</button><button data-a="list">Matches</button><button data-a="newm">+ New match</button><button data-a="print">Print summary</button></div>
 </header>
 <nav class="nav" id="nav"></nav>
 
@@ -670,6 +678,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
   m.fmt=fk;for(const[s2,t2]of[['A',pq.home],['B',pq.away]])m.pl[s2]=t2.players.map((n,i)=>({n,age:m.pl[s2][i]?.age||''}));
   fixInns(m);pq=null;pqTxt='';save();render();toast('Teams and match details updated');break}
  case'useres':m.result=autoResult(m);save();render();break;
+ case'install':{if(installEvt){installEvt.prompt();installEvt.userChoice.then(c=>{if(c.outcome==='accepted'){toast('Installed — open it from your home screen');$('#instbtn').hidden=true}installEvt=null})}else toast(/iphone|ipad/i.test(navigator.userAgent)?'In Safari tap Share, then Add to Home Screen':'Use the browser menu: Install app / Add to Home screen');break}
  case'tab':tab=d.t;confirmFin=false;if(d.t==='inn'||d.t.startsWith('past-'))innSeg='bat';scrollTo(0,0);render();break;
  case'seg':innSeg=d.v;confirmFin=false;render();break;
  case'finish':{const q=seqOf(m),c=curIdx(m),{s:s2,k:k2}=q[c],inn=m.inn[s2][k2];if(inn.total===''){innSeg='bat';render();toast('Enter the innings total first');break}
@@ -695,6 +704,11 @@ document.addEventListener('focusout',()=>setTimeout(()=>{const a=document.active
 window.addEventListener('beforeprint',()=>{const m=M();if(m)$('#printdoc').innerHTML=sumHTML(m)});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){syPull();syPush()}});
 setInterval(()=>{if(!document.hidden&&syOn()){syPush().then(()=>syPull())}},10000);
+let installEvt=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;const b=$('#instbtn');if(b)b.hidden=false});
+if(/iphone|ipad/i.test(navigator.userAgent)&&!navigator.standalone){const b=$('#instbtn');if(b)b.hidden=false}
+window.addEventListener('appinstalled',()=>{const b=$('#instbtn');if(b)b.hidden=true});
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')&&!/claude\.ai|claudeusercontent/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
 render();if(syOn()){syPull();syPush()}
 }
 </script>
