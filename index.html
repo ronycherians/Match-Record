@@ -705,6 +705,7 @@ function vList(){const list=Object.values(DB.m).sort((a,b)=>b.updated-a.updated)
   <div class="row"><button class="btn pri" data-a="open" data-id="${esc(m.id)}">Open</button><button class="btn" data-a="del" data-id="${esc(m.id)}">${confirmDel===m.id?'Confirm delete':'Delete'}</button></div></div>`).join('')}</div>`:'<p>No match records yet.</p>'}
  ${syncBox()}
  <div class="row" style="margin-top:14px"><button class="btn" data-a="newm">Blank match record</button><button class="btn" data-a="sample">Load Riverside v Mowbray (5 Dec)</button><button class="btn" data-a="imp">Import match file</button></div>
+ <p class="small mut" style="margin-top:12px">App version 9 · 13 Dec 2026 (logos)</p>
  <div id="impbox" hidden style="margin-top:10px"><input type="file" id="impf" accept=".json,application/json"><textarea class="ln" id="impt" placeholder="…or paste a copied match file here"></textarea><button class="btn pri" data-a="impgo">Import</button></div></div></section></div>`}
 function vNew(){return`<section class="pg"><div class="ph"><h2>New match record</h2><p>Import from PlayHQ, or choose a format and fill it in yourself</p></div><div class="pb">${pqPanel('new')}<div class="bar">Or start blank — choose the format</div>
  <div class="fmts">${Object.entries(F).map(([k,f])=>`<button class="${pick===k?'on':''}" data-a="pick" data-k="${k}">${esc(f.name)}</button>`).join('')}</div>
