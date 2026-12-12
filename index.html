@@ -120,6 +120,14 @@ body.popopen{overflow:hidden}
 details.fulls{margin-top:12px;border:1px dashed var(--line);border-radius:8px;padding:0 10px}
 details.fulls>summary{cursor:pointer;padding:12px 2px;font-weight:500}
 details.fulls>.pg{margin-bottom:10px}
+.uat{display:inline-block;background:#6a1b9a;color:#fff;border-radius:4px;padding:0 5px;font-size:11.5px;font-weight:700;line-height:18px;vertical-align:1px}
+.uat.sp{background:var(--bar);color:var(--barink)}
+.chip.on .uat.sp{background:rgba(255,255,255,.25);color:#fff}
+.uawarn{margin:8px 0 0;padding:8px 10px;border-radius:6px;background:light-dark(#fdecea,#3a1416);color:light-dark(#b71c1c,#ff8a80);font-size:13.5px;font-weight:500}
+.uanote{margin:8px 0 0;padding:8px 10px;border-radius:6px;background:light-dark(#f3e5f5,#2a1530);color:light-dark(#4a148c,#e1bee7);font-size:13.5px;font-weight:500}
+.uabox{margin-top:10px;padding:10px;border-radius:8px;background:light-dark(#f3e5f5,#2a1530);font-size:14px}
+.ual{display:grid;gap:4px}.uar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;border-bottom:1px solid var(--line);padding:4px 0}.uar span{flex:1 1 9em;min-width:0}
+.uar select{min-height:38px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);padding:0 6px;font-size:15px}.uar .chip{min-height:36px;padding:4px 12px;margin:0}
 .finbar{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-top:12px}
 @media(max-width:600px){.hero{padding:12px 14px;margin-bottom:10px}.hero .meta:last-child{display:none}.trow{margin-top:8px;gap:10px}.bdg{width:36px;height:36px}.trow .nm{font-size:15.5px}.trow .nm small{display:none}.res{margin-top:10px;padding:6px 10px;font-size:13.5px}
  .wrap{padding-top:10px}.pb{padding:12px}.ph{padding:11px 12px}.bx{width:34px;height:34px}}
@@ -311,11 +319,11 @@ function cleanMatch(o){if(!o||typeof o!=='object'||!o.pl||!o.inn)throw new Error
  const meta={};for(const k of['grade','home','hs','away','as','venue','date','start','ump','scorer','coaches'])meta[k]=S_(o.meta&&o.meta[k],200);
  if(!/^\d{4}-\d{2}-\d{2}$/.test(meta.date))meta.date='';meta.start=T_(meta.start);meta.hs=meta.hs.slice(0,4);meta.as=meta.as.slice(0,4);
  const side=v=>v==='A'||v==='B'?v:'';const pl={},inn={};
- for(const s of['A','B']){pl[s]=ARR(o.pl[s],30).map(p=>({n:S_(p&&p.n,80),age:Object.prototype.hasOwnProperty.call(AGE,p&&p.age)?p.age:''}));
+ for(const s of['A','B']){pl[s]=ARR(o.pl[s],30).map(p=>({n:S_(p&&p.n,80),age:Object.prototype.hasOwnProperty.call(AGE,p&&p.age)?p.age:'',spin:!!(p&&p.spin)}));
   inn[s]=ARR(o.inn[s],2).map(x=>{x=x||{};const bf={};if(x.bf&&typeof x.bf==='object')for(const[k,v]of Object.entries(x.bf).slice(0,30))if(/^\d{1,2}$/.test(k))bf[k]={m:S_(v&&v.m,3),r:S_(v&&v.r,4)};
    return{ovs:ARR(x.ovs,300).map(v=>({b:Math.min(29,Math.max(0,Math.floor(N_(v&&v.b)))),t:T_(v&&v.t)})),
     bats:ARR(x.bats,30).map(b=>{b=b||{};return{time:T_(b.time),ob:S_(b.ob,8),how:HOW.includes(b.how)?b.how:'',bw:I_(b.bw),f:I_(b.f),r:S_(b.r,5),outs:S_(b.outs,3)}}),
-    total:S_(x.total,6),wk:S_(x.wk,3),oversTxt:S_(x.oversTxt,6),start:T_(x.start),finish:T_(x.finish),rev:S_(x.rev,4),target:S_(x.target,6),par:S_(x.par,6),time:T_(x.time),fpp:x.fpp?Math.floor(N_(x.fpp)):'',bf,curB:x.curB===''||x.curB==null?'':Math.min(29,Math.max(0,Math.floor(N_(x.curB)))),order:[...new Set(ARR(x.order,30).map(v=>Math.floor(N_(v))).filter(v=>v>=0&&v<30))]}})}
+    total:S_(x.total,6),wk:S_(x.wk,3),oversTxt:S_(x.oversTxt,6),start:T_(x.start),finish:T_(x.finish),rev:S_(x.rev,4),target:S_(x.target,6),par:S_(x.par,6),time:T_(x.time),fpp:x.fpp?Math.floor(N_(x.fpp)):'',bf,day2:x.day2?Math.max(0,Math.floor(N_(x.day2))):'',uareset:(()=>{const r={};if(x.uareset&&typeof x.uareset==='object')for(const[k2,v]of Object.entries(x.uareset).slice(0,30))if(/^\d{1,2}$/.test(k2))r[k2]=Math.max(0,Math.floor(N_(v)));return r})(),curB:x.curB===''||x.curB==null?'':Math.min(29,Math.max(0,Math.floor(N_(x.curB)))),order:[...new Set(ARR(x.order,30).map(v=>Math.floor(N_(v))).filter(v=>v>=0&&v<30))]}})}
  const m={id,fmt:F[o.fmt]?o.fmt:'od50',created:N_(o.created)||Date.now(),updated:N_(o.updated)||Date.now(),meta,pl,inn,
   toss:{won:side(o.toss&&o.toss.won),el:['bat','bowl'].includes(o.toss&&o.toss.el)?o.toss.el:''},first:side(o.first)||'A',curInn:Math.min(4,Math.max(0,Math.floor(N_(o.curInn)))),
   rain:ARR(o.rain,10).map(r=>{r=r||{};return{stop:T_(r.stop),res:T_(r.res),lost:S_(r.lost,4),at:S_(r.at,6),sc:S_(r.sc,5),wk:S_(r.wk,3)}}),
@@ -469,15 +477,35 @@ function tabs(m){const q=seqOf(m),c=curIdx(m),t=[['info','Match info'],['teams',
  t.push(['sum',c>=q.length?'Summary':'Scorecard'],['rain','Rain & result'],['rules','Rules'],['share','Share']);
  if(tab.startsWith('past-'))t.splice(2,0,[tab,`${ORD[+tab.slice(5)]} inns (done)`]);return t}
 function defaultTab(m){const q=seqOf(m),c=curIdx(m);if(c>=q.length)return'sum';const started=['A','B'].some(s=>m.inn[s].some(i=>i.ovs.length||i.total!==''||i.bats.some(b=>b.how||b.r!=='')));return started||m.toss.won?'inn':'info'}
-let bowlSel=null;
+let bowlSel=null,fullsOpen=false;
+function uaStat(m,s,k,i){const R=F[m.fmt],p=m.pl[opp(s)]?.[i];if(!R.age||!p||!AGE[p.age])return null;
+ const tag=p.age;if(p.spin)return{tag,spin:true};
+ const sMax=AGE[p.age][0],dayMax=R.inns===2?AGE2[p.age]:AGE[p.age][1];
+ const inn=m.inn[s][k],L=inn.ovs.length,rs=+(inn.uareset&&inn.uareset[i])||0,ds=R.inns===2?(+inn.day2||0):0;
+ const mine=inn.ovs.map((o,j)=>o.b===i?j+1:0).filter(Boolean),day=mine.filter(o=>o>ds);
+ let g=null;const breach=[];
+ for(const o of mine.filter(o=>o>Math.max(rs,ds))){if(!g)g={n:1,end:o};else if(o-g.end===2){g.n++;g.end=o}else{const free=g.end+2*g.n+1;if(o>=free)g={n:1,end:o};else{g.n++;g.end=o}}if(g.n>sMax)breach.push(o)}
+ day.forEach((o,ix)=>{if(ix>=dayMax&&!breach.includes(o))breach.push(o)});
+ const N=L+1;let can=true,reason='',restUntil=0,spellNow=0;
+ if(day.length>=dayMax){can=false;reason=`${tag} ${R.inns===2?'daily':'match'} limit of ${dayMax} overs reached`}
+ else if(g){const free=g.end+2*g.n+1;if(N<free){if(g.n>=sMax){can=false;restUntil=free;reason=`${tag} resting — can bowl again from over ${free}`}else spellNow=g.n}}
+ return{tag,sMax,dayMax,total:day.length,spellNow,can,reason,restUntil,breach:breach.sort((a,b)=>a-b)}}
+function uaPen(m){return m.fmt==='od50'?'GNC: 1 point for the first over over the limit, then 2 points each (finals: 25 runs, then 50). Other grades: 0.25 match points per over (finals: 50 runs per over).':'0.25 match points per over over the limit (finals: 50 runs per over).'}
+const uaTag=(p,R)=>R.age&&p&&AGE[p.age]?` <span class="uat ${p.spin?'sp':''}">${esc(p.age)}${p.spin?' spin':''}</span>`:'';
+function uaEditor(m){const R=F[m.fmt];
+ if(!R.age)return`<div class="bar">Under-age bowlers</div><p class="small mut" style="margin:0">No under-age bowling limits apply in ${esc(R.name)}.</p>`;
+ return`<div class="bar">Under-age bowlers (team sheet)</div><p class="small mut" style="margin:0 0 8px">Mark each fast or medium-pace bowler under 19 (age as at 31 August). Spinners (keeper standing up) have no limit.</p>
+ ${['A','B'].map(s=>`<div class="small" style="font-weight:700;margin:10px 0 4px">${esc(tname(m,s))}</div><div class="ual">${m.pl[s].map((p,i)=>`<div class="uar"><span>${esc(p.n)}</span><select data-age="${s}.${i}" aria-label="Age group for ${esc(p.n)}">${Object.keys(AGE).map(a=>`<option ${p.age===a?'selected':''} value="${a}">${a||'Open age'}</option>`).join('')}</select>${p.age?`<button class="chip ${p.spin?'':'on'}" data-a="spin" data-s="${s}" data-i="${i}" data-v="0">Pace</button><button class="chip ${p.spin?'on':''}" data-a="spin" data-s="${s}" data-i="${i}" data-v="1">Spin</button>`:''}</div>`).join('')}</div>`).join('')}
+ <table style="margin-top:12px"><thead><tr><th>Age</th><th class="c">Max spell</th><th class="c">${R.inns===2?'Max per day':'Max in match'}</th></tr></thead><tbody>${Object.keys(AGE2).map(a=>`<tr><td>${a}</td><td class="c">${AGE[a][0]}</td><td class="c">${R.inns===2?AGE2[a]:AGE[a][1]}</td></tr>`).join('')}</tbody></table>
+ <p class="small mut">Break between spells = the same number of overs from the same end (e.g. U17 bowls 6 overs ending over 21 → can bowl again from over 34). Coming back early continues the same spell. Penalty: ${esc(uaPen(m))}</p>`}
 function bowlerOK(m,s,k,i){const inn=m.inn[s][k],L=inn.ovs.length,last=inn.ovs[L-1],q=quota(m,maxOv(m,s,k)||0),n=inn.ovs.filter(o=>o.b===i).length;
- if(last&&last.b===i)return'bowled the last over';if(n>=q.max)return`reached ${q.max} overs`;return''}
+ if(last&&last.b===i)return'bowled the last over';if(n>=q.max)return`reached ${q.max} overs`;const ua=uaStat(m,s,k,i);if(ua&&!ua.spin&&!ua.can)return ua.reason;return''}
 function bfig(m,s,k,i){const inn=m.inn[s][k],o=inn.ovs.filter(x=>x.b===i).length,f=inn.bf?.[i]||{};return`${o}-${f.m||0}-${f.r||'–'}-${wkOf(m,s,k,i)}`}
 function setupCard(m,s,k){const inn=m.inn[s][k],ord=innOrder(m,s,k),b=opp(s),needBat=ord.length<2,needBowl=inn.curB===''||inn.curB==null;
  const okBat=!needBat||openSel.length===2,okBowl=!needBowl||bowlSel!=null;
  return`<section class="pg"><div class="ph"><h2>Start the innings</h2><p>Pick who opens. Everyone else appears only when they're needed.</p></div><div class="pb">
  ${needBat?`<div class="bar">1 · Opening batters (${esc(tshort(m,s))})</div><p class="small mut" style="margin:0 0 6px">Tap two names: striker first.</p><div class="chips">${m.pl[s].map((p,i)=>{const n=openSel.indexOf(i);return`<button class="chip ${n>=0?'on':''}" data-a="opener" data-i="${i}">${n>=0?`<b>${n+1}</b> `:''}${esc(p.n)}</button>`}).join('')}</div>`:`<p class="small">Batting: <b>${esc(m.pl[s][ord[0]].n)}</b> &amp; <b>${esc(m.pl[s][ord[1]].n)}</b></p>`}
- ${needBowl?`<div class="bar">${needBat?'2':'1'} · Opening bowler (${esc(tshort(m,b))})</div><div class="chips">${m.pl[b].map((p,i)=>`<button class="chip ${bowlSel===i?'on':''}" data-a="bowlsel" data-i="${i}">${esc(p.n)}</button>`).join('')}</div>`:''}
+ ${needBowl?`<div class="bar">${needBat?'2':'1'} · Opening bowler (${esc(tshort(m,b))})</div>${F[m.fmt].age&&!m.pl[b].some(p=>p.age)?`<p class="small mut" style="margin:0 0 6px">Any under-age pace bowlers? Mark them on the <button class="lnk" data-a="tab" data-t="teams">Teams</button> page first.</p>`:''}<div class="chips">${m.pl[b].map((p,i)=>`<button class="chip ${bowlSel===i?'on':''}" data-a="bowlsel" data-i="${i}">${esc(p.n)}${uaTag(p,F[m.fmt])}</button>`).join('')}</div>`:''}
  <button class="btn pri" style="width:100%;margin-top:12px" data-a="startinn" data-s="${s}" data-k="${k}" ${okBat&&okBowl?'':'disabled'}>${okBat&&okBowl?'Start innings':needBat&&openSel.length<2?`Select ${2-openSel.length} more batter${openSel.length===1?'':'s'}`:'Select the opening bowler'}</button></div></section>`}
 function creaseBlock(m,s,k){const R=F[m.fmt],inn=m.inn[s][k],key=`inn.${s}.${k}`,ord=innOrder(m,s,k),cr=crease(m,s,k),yet=yetBat(m,s,k),w=wkCount(m,s,k),lim=allOutN(m,s);
  const pos=i=>ord.indexOf(i)+1;
@@ -495,13 +523,17 @@ function bowlerBlock(m,s,k){const R=F[m.fmt],inn=m.inn[s][k],b=opp(s),n=maxOv(m,
  if(n&&L>=n)return`<p><b>All ${n} overs bowled.</b> Enter the total and finish the innings.</p>${L?`<button class="btn sm" data-a="undoov" data-s="${s}" data-k="${k}">Undo last over</button>`:''}`;
  if(cur===''||cur==null)return`<button class="btn pri" style="width:100%" data-a="bowlpop" data-s="${s}" data-k="${k}">Select bowler for over ${L+1}</button>${L?`<button class="btn sm" style="margin-top:8px" data-a="undoov" data-s="${s}" data-k="${k}">Undo last over</button>`:''}`;
  const p=m.pl[b][cur],age=AGE[p?.age],mine=inn.ovs.filter(o=>o.b===cur).length,sp=spells(inn.ovs,cur),fm=fieldMax(m,s,k,L+1);
- let warn='';if(age&&R.age){const c=sp[sp.length-1];if(R.inns===1&&mine>=age[1])warn=`${p.age} limit of ${age[1]} overs reached`;else if(c&&c.end===L-1&&c.n>=age[0])warn=`${p.age} spell limit (${age[0]}) reached — needs a rest`}
+ const ua=uaStat(m,s,k,cur);let warn='',note='';
+ if(ua&&!ua.spin){if(ua.breach.length)warn=`${p.n} (${ua.tag}) has bowled over the limit: over${ua.breach.length>1?'s':''} ${ua.breach.join(', ')}. Penalty: ${uaPen(m)}`;
+  if(ua.can){const sn=ua.spellNow+1,lastSpell=sn===ua.sMax,lastDay=ua.total+1===ua.dayMax;
+   if(lastDay)note=`Last over allowed for ${p.n} (${ua.tag} max ${ua.dayMax}${R.inns===2?' a day':''}).`;
+   else if(lastSpell)note=`Last over of ${p.n}'s spell (${sn} of ${ua.sMax}). After this over: rest until over ${L+1+2*sn+1}.`}}
  const why=bowlerOK(m,s,k,cur);
  const other=L?m.pl[b][inn.ovs[L-1].b]?.n:'';
- return`<div class="bwc"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><div class="small mut">Over ${L+1}${n?' of '+n:''}${fm&&fm[0]===2?` · <span class="pill pp">${esc(fm[1].replace(' (not taken — automatic)',' (auto)'))}</span>`:''}</div><b style="font-size:18px">${esc(p?.n||'?')}</b><div class="small mut">${mine} of ${q.max===Infinity?'∞':q.max} overs · O-M-R-W ${bfig(m,s,k,cur)}</div></div><span class="bal" aria-hidden="true"></span></div>
- ${warn||why?`<p class="flag" style="margin:6px 0 0">${esc(warn||why)} — change the bowler.</p>`:''}
+ return`<div class="bwc"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><div class="small mut">Over ${L+1}${n?' of '+n:''}${fm&&fm[0]===2?` · <span class="pill pp">${esc(fm[1].replace(' (not taken — automatic)',' (auto)'))}</span>`:''}</div><b style="font-size:18px">${esc(p?.n||'?')}</b><div class="small mut">${mine} of ${q.max===Infinity?'∞':q.max} overs · O-M-R-W ${bfig(m,s,k,cur)}</div>${ua?`<div style="margin-top:4px">${uaTag(p,R)} <span class="small mut">${ua.spin?'no limit (spin)':`spell ${ua.spellNow+(ua.can?1:0)}/${ua.sMax} · ${ua.total}${ua.can?'+1':''} of ${ua.dayMax}${R.inns===2?' today':''}`}</span></div>`:''}</div><span class="bal" aria-hidden="true"></span></div>
+ ${why?`<p class="flag" style="margin:6px 0 0">${esc(p.n)}: ${esc(why)} — change the bowler.</p>`:''}${warn?`<p class="uawarn">${esc(warn)}</p>`:''}${note&&!why?`<p class="uanote">${esc(note)}</p>`:''}
  <div class="row" style="margin-top:10px"><button class="btn pri" style="flex:1;min-height:50px;font-size:16px" data-a="ovdone" data-s="${s}" data-k="${k}" ${why?'disabled':''}>✓ Over ${L+1} complete</button><button class="btn" style="min-height:50px" data-a="bowlpop" data-s="${s}" data-k="${k}">Change bowler</button></div>
- ${L?`<p class="small mut" style="margin:8px 0 0">Other end: ${esc(other)} (over ${L}) · <button class="lnk" data-a="undoov" data-s="${s}" data-k="${k}">undo over ${L}</button></p>`:''}</div>`}
+ ${L?`<p class="small mut" style="margin:8px 0 0">Other end: ${esc(other)} (over ${L}) · <button class="lnk" data-a="undoov" data-s="${s}" data-k="${k}">undo over ${L}</button></p>`:''}${R.inns===2&&R.age?`<p class="small mut" style="margin:6px 0 0">${inn.day2?`Day 2 started after over ${inn.day2} · <button class="lnk" data-a="day2" data-s="${s}" data-k="${k}" data-v="">clear</button>`:`<button class="lnk" data-a="day2" data-s="${s}" data-k="${k}" data-v="${L}">Day 2 starts now</button> (resets under-age daily limits)`}</p>`:''}</div>`}
 function totalsBlock(m,s,k){const inn=m.inn[s][k],key=`inn.${s}.${k}`,w=wkCount(m,s,k);
  return`<div class="tot"><label>Innings total${inp(key+'.total',inn.total,'inputmode="numeric"')}</label><label>Wickets${inp(key+'.wk',inn.wk,`inputmode="numeric" placeholder="${w}"`)}</label><label>Overs${inp(key+'.oversTxt',inn.oversTxt,`inputmode="decimal" placeholder="${inn.ovs.length}"`)}</label></div>
  <div class="tot"><label>Start<div class="row" style="flex-wrap:nowrap">${inp(key+'.start',inn.start,'type="time"')}<button class="now" data-a="now" data-p="${key}.start">Now</button></div></label><label>Finish<div class="row" style="flex-wrap:nowrap">${inp(key+'.finish',inn.finish,'type="time"')}<button class="now" data-a="now" data-p="${key}.finish">Now</button></div></label></div>`}
@@ -519,7 +551,7 @@ function innView(m,idx,past){const q=seqOf(m),{s,k}=q[idx],inn=m.inn[s][k],R=F[m
  <section class="pg"><div class="ph"><h2>At the crease</h2></div><div class="pb">${creaseBlock(m,s,k)}</div></section>
  <section class="pg" style="margin-top:12px"><div class="ph"><h2>Bowling</h2></div><div class="pb">${bowlerBlock(m,s,k)}</div></section>
  <section class="pg" style="margin-top:12px"><div class="ph"><h2>Innings</h2></div><div class="pb">${totalsBlock(m,s,k)}</div></section>
- <details class="fulls"><summary>Full sheets &amp; corrections <span class="small mut">· all batters, all bowlers, over boxes</span></summary>${pgBat(m,s,k)}${pgBowl(m,b,k)}</details>
+ <details class="fulls" ${fullsOpen?'open':''}><summary>Full sheets &amp; corrections <span class="small mut">· all batters, all bowlers, over boxes</span></summary>${pgBat(m,s,k)}${pgBowl(m,b,k)}</details>
  ${fin}${done?`<div class="row" style="margin-top:10px"><span class="small mut">Finished:</span>${done}</div>`:''}`}
 
 function dtext(m,s,b){const o=m.pl[opp(s)],f=b.f!==''&&o[+b.f]?o[+b.f].n:'',bw=b.bw!==''&&o[+b.bw]?o[+b.bw].n:'';
@@ -535,7 +567,7 @@ function sumHTML(m){const R=F[m.fmt],res=m.result||autoResult(m);
    const extra=[b.time,b.ob?b.ob+' ov':''].filter(Boolean).join(' · ');
    bat.push(`<tr><td>${esc(p.n)}${no?' <b>*</b>':''}</td><td class="s-d">${no?'not out':dtext(m,s,b)}${extra&&!no?`<span>${esc(extra)}</span>`:''}</td><td class="n"><b>${esc(b.r)}</b></td></tr>`)});
   const bowl=m.pl[opp(s)].map((p,i)=>{const o=inn.ovs.filter(x=>x.b===i).length,f=inn.bf?.[i]||{},w=wkOf(m,s,k,i);if(!o&&!w)return'';
-   return`<tr><td>${esc(p.n)}</td><td class="n">${o}</td><td class="n">${esc(f.m||'–')}</td><td class="n">${esc(f.r||'–')}</td><td class="n"><b>${w}</b></td><td class="n">${f.r!==''&&f.r!=null&&o?(+f.r/o).toFixed(2):'–'}</td></tr>`}).join('');
+   return`<tr><td>${esc(p.n)}${R.age&&AGE[p.age]&&!p.spin?` <small style="color:#8a94a3">(${esc(p.age)})</small>`:''}</td><td class="n">${o}</td><td class="n">${esc(f.m||'–')}</td><td class="n">${esc(f.r||'–')}</td><td class="n"><b>${w}</b></td><td class="n">${f.r!==''&&f.r!=null&&o?(+f.r/o).toFixed(2):'–'}</td></tr>`}).join('');
   const fow=inn.bats.map((b,i)=>({b,i})).filter(x=>OUTISH(x.b.how)).sort((x,y)=>(parseFloat(x.b.ob)||99999)-(parseFloat(y.b.ob)||99999)||(x.b.time>y.b.time?1:-1)).map((x,n)=>`${n+1}. ${esc(m.pl[s][x.i].n)}${x.b.ob?' ('+esc(x.b.ob)+' ov)':''}`).join(', ');
   inns+=`<div class="s-inn"><div class="s-ih"><span>${esc(tname(m,s))} innings${R.inns>1?' '+(k+1):''}</span><span>${inn.total!==''?esc(inn.total)+'/'+wk(m,s,k)+` <small>(${esc(oversStr(inn))} ov)</small>`:''}</span></div>
   <table class="s-tb"><thead><tr><th>Batter</th><th></th><th class="n">R</th></tr></thead><tbody>${bat.join('')||'<tr><td colspan="3" class="s-d">No batting details entered</td></tr>'}</tbody></table>
@@ -543,6 +575,7 @@ function sumHTML(m){const R=F[m.fmt],res=m.result||autoResult(m);
   ${fow?`<p class="s-x"><b>Fall of wickets:</b> ${fow}</p>`:''}
   ${(()=>{const f=fppInfo(m,s,k);return f?`<p class="s-x"><b>Powerplay:</b> overs 1–${f.fx}${f.fl?` · floating ${ovr(f.start,f.fl)} (${f.chosen?'taken by batters':'automatic'})`:''}</p>`:''})()}
   ${inn.start||inn.finish?`<p class="s-x"><b>Innings time:</b> ${esc(inn.start||'?')} – ${esc(inn.finish||'?')}</p>`:''}
+  ${(()=>{const br=m.pl[opp(s)].map((p,i)=>({p,u:uaStat(m,s,k,i)})).filter(x=>x.u&&!x.u.spin&&x.u.breach.length);return br.length?`<p class="s-x" style="color:#c62828"><b>Under-age limit exceeded:</b> ${br.map(x=>`${esc(x.p.n)} (${esc(x.u.tag)}) over${x.u.breach.length>1?'s':''} ${x.u.breach.join(', ')}`).join('; ')}</p>`:''})()}
   ${bowl?`<table class="s-tb"><thead><tr><th>Bowler</th><th class="n">O</th><th class="n">M</th><th class="n">R</th><th class="n">W</th><th class="n">Econ</th></tr></thead><tbody>${bowl}</tbody></table>`:''}</div>`}
  const rain=m.rain.filter(r=>r.stop||r.res||r.lost).map(r=>`${esc(r.stop||'?')}–${esc(r.res||'?')} (${esc(r.lost||diff(r.stop,r.res)||'?')} min lost${r.at?', at '+esc(r.at)+' ov':''}${r.sc?', '+esc(r.sc)+'/'+esc(r.wk||0):''})`);
  const inc=m.inc.filter(Boolean);
@@ -622,12 +655,13 @@ function pgGuide(m){const R=F[m.fmt];const ph=phaseText(phases(m,R.overs));
  const revs=['A','B'].flatMap(s=>m.inn[s].map((inn,k)=>inn.rev?{s,k,n:+inn.rev}:null)).filter(Boolean);
  return`<section class="pg" id="guide"><div class="ph"><h2>Match-day quick guide</h2><p>${esc(R.name)}</p></div><div class="pb">
  <div class="bar">${R.overs?R.overs+'-over conditions':'Conditions'}</div><ul class="g">${R.cond.map(c=>`<li>${esc(c)}</li>`).join('')}${R.ret?`<li>Retirement: ${esc(R.ret)}</li>`:''}</ul>
+ ${R.age?`<div class="bar">Under-age pace bowlers</div><ul class="g">${Object.keys(AGE2).map(a=>`<li>${a}: max spell ${AGE[a][0]} · ${R.inns===2?'max '+AGE2[a]+' a day':'max '+AGE[a][1]+' in the match'}</li>`).join('')}<li>Break = same number of overs from the same end; returning early extends the spell</li><li>60+ minutes off the field allows a new spell</li><li>Penalty: ${esc(uaPen(m))}</li></ul>`:''}
  <div class="bar">Fielding &amp; score checks</div><ul class="g">${[...ph,...R.field].map(c=>`<li>${esc(c)}</li>`).join('')}</ul>
  ${revs.map(r=>{const q=quota(m,r.n);return`<div class="bar">Revised: ${esc(tshort(m,r.s))} innings ${r.n} overs</div><ul class="g">${phaseText(phases(m,r.n)).map(t=>`<li>${t}</li>`).join('')}<li>Bowling: ${q.max===Infinity?'no limit':q.top?`${q.top} × ${q.max} & ${5-q.top} × ${q.per} overs (max ${q.max} each)`:`max ${q.max} each`}</li></ul>`}).join('')}
  <p class="small mut" style="margin-top:10px">Ref: ${esc(R.ref)}.</p></div>${pf(m,8)}</section>`}
 function pgTeams(m){return`<section class="pg" id="teams"><div class="ph"><h2>Nominated teams</h2><p>One player per line, in batting order · mark (c) and (wk)</p></div><div class="pb">
  ${['A','B'].map(s=>`<div class="bar">${esc(tname(m,s))} | ${esc(tshort(m,s))}</div><textarea class="ln" data-team="${s}" rows="12">${esc(m.pl[s].map(p=>p.n).join('\n'))}</textarea>`).join('')}
- <p class="small mut">Changes here update the bowler and batter pages.</p><details class="noprint" ${pq?'open':''}><summary class="small" style="cursor:pointer;font-weight:600;margin-top:6px">Update teams and match details from PlayHQ</summary>${pqPanel('apply')}</details></div>${pf(m,2)}</section>`}
+ <p class="small mut">Changes here update the bowler and batter pages.</p>${uaEditor(m)}<details class="noprint" ${pq?'open':''}><summary class="small" style="cursor:pointer;font-weight:600;margin-top:6px">Update teams and match details from PlayHQ</summary>${pqPanel('apply')}</details></div>${pf(m,2)}</section>`}
 function pgBowl(m,s,k){const R=F[m.fmt],bs=opp(s),inn=m.inn[bs][k],n=maxOv(m,bs,k),q=quota(m,n||0),last=inn.ovs[inn.ovs.length-1];
  const boxes=R.maxB?Math.max(R.maxB,...m.pl[s].map((_,i)=>inn.ovs.filter(o=>o.b===i).length)):Math.max(R.boxes||30,...m.pl[s].map((_,i)=>inn.ovs.filter(o=>o.b===i).length+5));
  const used=new Set(inn.ovs.map(o=>o.b)).size;
@@ -637,15 +671,11 @@ function pgBowl(m,s,k){const R=F[m.fmt],bs=opp(s),inn=m.inn[bs][k],n=maxOv(m,bs,
  if(q.top){const atMax=m.pl[s].filter((_,i)=>inn.ovs.filter(o=>o.b===i).length>q.per).length;if(atMax>q.top)flags.push(`<span class="pill r">${atMax} bowlers past ${q.per} overs — only ${q.top} allowed</span>`)}
  if(n&&at>=n)flags.push(`<span class="pill">Innings overs complete (${n})</span>`);
  const rows=m.pl[s].map((p,i)=>{const mine=inn.ovs.map((o,j)=>o.b===i?j+1:0).filter(Boolean);const age=AGE[p.age];
-  let warn='';
-  if(age&&R.age){const sp=spells(inn.ovs,i),cur=sp[sp.length-1];
-   if(R.inns===1&&mine.length>age[1])warn=`Over ${p.age} limit of ${age[1]}`;
-   else if(R.inns===2&&mine.length>AGE2[p.age])warn=`Over ${p.age} daily limit of ${AGE2[p.age]}`;
-   else if(sp.some(x=>x.n>age[0]))warn=`Spell over ${age[0]} (${p.age})`;
-   else if(cur&&cur.n>=age[0]){const back=cur.end+2*cur.n+1;if(at+1<back)warn=`Rest — may bowl again from over ${back}`}}
+  let warn='';const ua=uaStat(m,bs,k,i);
+  if(ua&&!ua.spin){if(ua.breach.length)warn=`Over the ${ua.tag} limit: over${ua.breach.length>1?'s':''} ${ua.breach.join(', ')} — penalty applies`;else if(!ua.can)warn=ua.reason}
   const cells=Array.from({length:boxes},(_,j)=>{const ov=mine[j];const isLast=ov&&ov===at;const can=!ov&&j===mine.length;
    return`<button class="bx ${ov?'on':''} ${ov&&fieldMax(m,bs,k,ov)?.[0]===2?'pp':''} ${ov&&j>=q.max?'mx':''} ${can?'next':''} ${!ov&&!can?'off':''}" data-a="tick" data-s="${s}" data-k="${k}" data-i="${i}" data-j="${j}" aria-label="${esc(p.n)} over ${j+1}${ov?', bowled as over '+ov:''}" title="${ov?'Innings over '+ov+(inn.ovs[ov-1].t?' at '+inn.ovs[ov-1].t:''):''}">${ov||''}</button>`}).join('');
-  return`<tr><td class="c">${i+1}</td><td><div class="bn"><b>${esc(p.n)}</b>${R.age?`<select data-age="${s}.${i}" aria-label="Age group">${Object.keys(AGE).map(a=>`<option ${p.age===a?'selected':''} value="${a}">${a||'Open'}</option>`).join('')}</select>`:''}</div>${warn?`<div class="flag">${warn}</div>`:''}<div class="boxes" style="margin-top:4px">${cells}</div></td><td class="c num ov" data-l="O" style="font-size:20px">${mine.length||''}</td><td class="c fig" data-l="M"><input data-p="inn.${bs}.${k}.bf.${i}.m" value="${esc(inn.bf[i]?.m)}" inputmode="numeric" aria-label="Maidens"></td><td class="c fig" data-l="R"><input data-p="inn.${bs}.${k}.bf.${i}.r" value="${esc(inn.bf[i]?.r)}" inputmode="numeric" aria-label="Runs conceded"></td><td class="c num" data-l="W" style="font-size:18px">${wkOf(m,bs,k,i)||''}</td></tr>`}).join('');
+  return`<tr><td class="c">${i+1}</td><td><div class="bn"><b>${esc(p.n)}</b>${R.age&&p.spin&&p.age?'<span class="uat sp">spin</span>':''}${R.age?`<select data-age="${s}.${i}" aria-label="Age group">${Object.keys(AGE).map(a=>`<option ${p.age===a?'selected':''} value="${a}">${a||'Open'}</option>`).join('')}</select>`:''}</div>${warn?`<div class="flag">${warn}</div>`:''}<div class="boxes" style="margin-top:4px">${cells}</div></td><td class="c num ov" data-l="O" style="font-size:20px">${mine.length||''}</td><td class="c fig" data-l="M"><input data-p="inn.${bs}.${k}.bf.${i}.m" value="${esc(inn.bf[i]?.m)}" inputmode="numeric" aria-label="Maidens"></td><td class="c fig" data-l="R"><input data-p="inn.${bs}.${k}.bf.${i}.r" value="${esc(inn.bf[i]?.r)}" inputmode="numeric" aria-label="Runs conceded"></td><td class="c num" data-l="W" style="font-size:18px">${wkOf(m,bs,k,i)||''}</td></tr>`}).join('');
  return`<section class="pg" id="bowl-${s}-${k}"><div class="ph"><h2>${esc(tname(m,s))} – bowlers${R.inns>1?' · innings '+innNo(m,bs,k):''}</h2><p>Tap the next box when each over is completed | ${q.max===Infinity?'no over limit':'max '+q.max+' per bowler'}</p></div><div class="pb">
  <div class="row" style="justify-content:space-between"><span>Against: <b>${esc(tname(m,bs))}</b></span><button class="btn sm" data-a="undoov" data-s="${bs}" data-k="${k}" ${at?'':'disabled'}>Undo last over</button></div>
  <div style="margin:6px 0">${flags.join('')}</div>
@@ -691,7 +721,8 @@ function curBowler(inn){if(inn.curB!==''&&inn.curB!=null)return String(inn.curB)
 function popHTML(m){if(!pop||!m)return'';const R=F[m.fmt],inn=m.inn[pop.s]?.[pop.k];if(!inn)return'';const bt=m.pl[pop.s],fl=m.pl[opp(pop.s)];
  let h='';
  if(pop.t==='bowl'){const L=inn.ovs.length,q=quota(m,maxOv(m,pop.s,pop.k)||0);
-  h=`<h3>Bowler for over ${L+1}</h3><p class="small mut" style="margin:0 0 6px">${esc(tname(m,opp(pop.s)))} · limit ${q.max===Infinity?'none':q.max+' overs each'}</p><div class="chips">${fl.map((p,i)=>{const why=bowlerOK(m,pop.s,pop.k,i),o=inn.ovs.filter(x=>x.b===i).length;return`<button class="chip ${String(inn.curB)===String(i)?'on':''}" data-a="pickbowl" data-i="${i}" ${why?'disabled':''} title="${esc(why)}">${esc(p.n)}${o?` <span class="small">(${o})</span>`:''}</button>`}).join('')}</div>
+  h=`<h3>Bowler for over ${L+1}</h3><p class="small mut" style="margin:0 0 6px">${esc(tname(m,opp(pop.s)))} · limit ${q.max===Infinity?'none':q.max+' overs each'}</p><div class="chips">${fl.map((p,i)=>{const why=bowlerOK(m,pop.s,pop.k,i),o=inn.ovs.filter(x=>x.b===i).length;return`<button class="chip ${String(inn.curB)===String(i)?'on':''}" data-a="pickbowl" data-i="${i}" ${why?'disabled':''} title="${esc(why)}">${esc(p.n)}${uaTag(p,R)}${o?` <span class="small">(${o})</span>`:''}</button>`}).join('')}</div>
+  ${(()=>{const rest=fl.map((p,i)=>({p,i,u:uaStat(m,pop.s,pop.k,i)})).filter(x=>x.u&&!x.u.spin&&!x.u.can);return rest.length?`<div class="uabox"><b>Under-age bowlers unavailable</b>${rest.map(x=>`<div class="row" style="justify-content:space-between;margin-top:6px"><span class="small">${esc(x.p.n)}: ${esc(x.u.reason)}</span>${x.u.restUntil?`<button class="btn sm" data-a="uareset" data-i="${x.i}">60+ min off field — new spell</button>`:''}</div>`).join('')}</div>`:''})()}
   <p class="small mut">Greyed out: bowled the last over, or reached the limit. Number = overs bowled.</p><div class="row" style="margin-top:10px"><button class="btn" data-a="pclose">Cancel</button></div>`}
  else if(pop.t==='next'){const yet=yetBat(m,pop.s,pop.k);
   h=`<h3>Next batter in</h3><p class="small mut" style="margin:0 0 6px">${esc(tname(m,pop.s))} · ${wkCount(m,pop.s,pop.k)} down</p><div class="chips">${yet.map(i=>`<button class="chip" data-a="nextbat" data-i="${i}">${esc(bt[i].n)}</button>`).join('')}</div>
@@ -820,13 +851,17 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
   inn.ovs.push({b:cur,t:nowHM()});if(!inn.start)inn.start=inn.ovs[0].t;const L=inn.ovs.length;
   let nextB='';if(!(n&&L>=n)&&L>=2){const c=inn.ovs[L-2].b;if(!bowlerOK(m,s2,k2,c))nextB=c}
   inn.curB=nextB;save();render();
-  const f=fppInfo(m,s2,k2),nx=L+1;
-  if(n&&L>=n)toast('Innings overs complete');
+  const f=fppInfo(m,s2,k2),nx=L+1,ua=uaStat(m,s2,k2,cur),bn=m.pl[opp(s2)][cur].n;
+  if(ua&&!ua.spin&&!ua.can&&!(n&&L>=n))toast(ua.restUntil?`${bn} (${ua.tag}) spell complete — rests until over ${ua.restUntil}`:`${bn} (${ua.tag}) has reached the limit of ${ua.dayMax} overs`);
+  else if(n&&L>=n)toast('Innings overs complete');
   else if(F[m.fmt].drinks.includes(L))toast(`Drinks break — end of over ${L}`);
   else if(f&&f.fl&&nx===f.from&&!f.chosen)toast(`Floating powerplay can now be taken (start over ${f.from}–${f.to})`);
   else if(f&&f.fl&&nx===f.start)toast(`Over ${nx}: floating powerplay — max 2 outside`);
   if(!(n&&L>=n)&&nextB===''){pop={t:'bowl',s:s2,k:k2};renderPop()}
   break}
+ case'spin':{m.pl[d.s][+d.i].spin=d.v==='1';save();render();break}
+ case'uareset':{if(!pop)break;const inn=m.inn[pop.s][pop.k];inn.uareset=inn.uareset||{};inn.uareset[+d.i]=inn.ovs.length;save();renderPop();render();toast(`${m.pl[opp(pop.s)][+d.i].n} can start a new spell (60+ min off field)`);break}
+ case'day2':{const inn=m.inn[d.s][+d.k];inn.day2=d.v===''?'':+d.v;save();render();toast(d.v===''?'Day 2 marker cleared':'Day 2 — under-age daily limits reset');break}
  case'opener':{const i=+d.i,n=openSel.indexOf(i);if(n>=0)openSel.splice(n,1);else if(openSel.length<2)openSel.push(i);else{openSel=[openSel[1],i]}render();break}
  case'openers':{const inn=m.inn[d.s][+d.k];if(openSel.length!==2)break;inn.order=[...openSel];openSel=[];if(!inn.start)inn.start=nowHM();save();render();toast('Openers in — tap Out when a wicket falls');break}
  case'outpop':case'retpop':{const inn=m.inn[d.s][+d.k],b=inn.bats[+d.i];pop={t:d.a==='retpop'?'ret':'out',s:d.s,k:+d.k,i:+d.i,how:d.a==='retpop'?'retired hurt':'',bw:curBowler(inn),f:'',ob:'',time:nowHM(),r:b.r};renderPop();break}
@@ -867,6 +902,7 @@ function summary(m){const R=F[m.fmt],L=[`${tname(m,'A')} v ${tname(m,'B')}`,`${m
  const r=m.result||autoResult(m);if(r)L.push('','Result: '+r);return L.join('\n')}
 document.addEventListener('focusout',()=>setTimeout(()=>{const a=document.activeElement;if(pendRender&&!(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))){pendRender=false;render()}},50));
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&pop){pop=null;renderPop()}});
+document.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('fulls'))fullsOpen=e.target.open},true);
 window.addEventListener('beforeprint',()=>{const m=M();if(m)$('#printdoc').innerHTML=sumHTML(m)});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){syPull();syPush()}});
 setInterval(()=>{if(!document.hidden&&syOn()){syPush().then(()=>syPull())}},10000);
