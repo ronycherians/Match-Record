@@ -131,6 +131,8 @@ details.fulls>.pg{margin-bottom:10px}
 .vrow{display:flex;gap:10px;align-items:center;margin:8px 0}.vrow select{flex:1;min-height:46px;border:1px solid var(--line);border-radius:8px;padding:0 10px;font-size:16px;background:var(--card);color:var(--ink)}
 .vn{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--org);color:#2a1a00;font:700 20px "Roboto Condensed",Roboto,Arial,sans-serif;flex:none}.vn.sm{width:26px;height:26px;font-size:14px}
 tr.vtop td{background:light-dark(#fff8ea,#2a2312)}
+.pqt{border:1px solid var(--line);border-radius:8px;padding:10px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px}
 .finbar{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-top:12px}
 @media(max-width:600px){.hero{padding:12px 14px;margin-bottom:10px}.hero .meta:last-child{display:none}.trow{margin-top:8px;gap:10px}.bdg{width:36px;height:36px}.trow .nm{font-size:15.5px}.trow .nm small{display:none}.res{margin-top:10px;padding:6px 10px;font-size:13.5px}
  .wrap{padding-top:10px}.pb{padding:12px}.ph{padding:11px 12px}.bx{width:34px;height:34px}}
@@ -398,9 +400,10 @@ function points(m){const R=F[m.fmt];const a=m.first,b=opp(a),ia=m.inn[a][0],ib=m
 /* ---------- PlayHQ import ---------- */
 const PQ_KEYS=['Format','Grade','Venue','Date','Coaches','Umpires','Scorers','Round','Competition'];
 function pqClean(s){return s.replace(/[®©™⧉↗]/g,'').replace(/[‘’`]/g,"'").replace(/\s+/g,' ').trim()}
+function pqTitleCase(n){return /[a-z]/.test(n)?n:n.toLowerCase().replace(/(^|[\s-])\w/g,c=>c.toUpperCase())}
 function pqTitle(n){return /[a-z]/.test(n)?n:n.toLowerCase().replace(/\b\w/g,c=>c.toUpperCase())}
 function pqNames(t){const out=[];for(let tok of t.split(/[,;]/)){tok=tok.trim();if(!tok)continue;
-  const m=tok.match(/^([^A-Za-z(]{3,})\s*(.*)$/);if(m){out.push('Player (name hidden)');tok=m[2].trim();if(!tok)continue}
+  const fw=tok.split(/\s+/)[0];if(/[*+#~^•]/.test(fw)||/^[^A-Za-z(]{3,}$/.test(fw)){out.push('Player (name hidden)');tok=tok.slice(fw.length).trim();if(!tok)continue}
   tok=tok.replace(/^[^A-Za-z]+/,'').replace(/[^A-Za-z)'.\-]+$/,'');if(tok.length>1)out.push(pqTitle(tok))}return out}
 function pqFormat(f,g){const s=(f+' '+g).toLowerCase();
  if(/girls?\s*(u|under)\s*-?\s*14/.test(s))return'gu14';if(/development/.test(s))return'fdl';
@@ -420,16 +423,20 @@ function parsePlayHQ(info,teamsTxt){
  for(const l of lines){if(/^match info$/i.test(l))continue;const k=PQ_KEYS.find(k=>l.toLowerCase()===k.toLowerCase()||l.toLowerCase().startsWith(k.toLowerCase()+' ')||l.toLowerCase().startsWith(k.toLowerCase()+':'));
   if(k){cur=k;const v=l.slice(k.length).replace(/^[:\s]+/,'');f[k]=f[k]?f[k]+'\n'+v:v}else if(cur){f[cur]=(f[cur]?f[cur]+'\n':'')+l}}
  for(const k in f)f[k]=f[k].trim();
+ const all=(info+'\n'+teamsTxt).split('\n').map(pqClean);
+ const heads=[];for(const l of all){const h=l.match(/([A-Za-z][A-Za-z' .-]{2,40}?)\s+(MEN'?S|WOMEN'?S|GIRLS|BOYS|UNDER|U\d{2}|FEMALE)\b/i);if(h&&!/^(grade|cn|coaches)\b/i.test(h[1])){const n=h[1].replace(/^[^A-Za-z]+/,'').trim();if(n.length>2&&!heads.some(x=>x.toLowerCase()===n.toLowerCase()))heads.push(n)}}
+ const clubs=[...(f.Coaches||'').split('\n').map(c=>c.split(':')[0].replace(/\s+(Men's|Women's|Mens|Womens|Female|Male|Girls|Boys|Under|U\d).*$/i,'').trim()).filter(Boolean),...heads].map(pqTitleCase);
+ const known=new Set(clubs.map(c=>c.replace(/[^A-Za-z]/g,'').slice(0,3).toUpperCase()));
  const teams=[];let t=null;
  for(let l of teamsTxt.split('\n').map(pqClean).filter(Boolean)){if(/^teams$/i.test(l))continue;
   const m=l.match(/^([A-Za-z]{2,5})(?:\s+(.*))?$/);
-  if(m&&/^([A-Z]{2,5}|[a-z]{2,5})$/.test(m[1])&&teams.length<2&&(!t||!/,\s*$/.test(t.raw))){t={code:m[1].toUpperCase(),raw:m[2]||''};teams.push(t)}
-  else if(t)t.raw+=(t.raw&&!/[,\s]$/.test(t.raw)?' ':' ')+l}
- const clubs=(f.Coaches||'').split('\n').map(c=>c.split(':')[0].replace(/\s+(Men's|Women's|Mens|Womens|Female|Male|Girls|Boys|Under|U\d).*$/i,'').trim()).filter(Boolean);
- const team=x=>{const c=clubs.find(n=>n.toUpperCase().startsWith(x.code))||clubs.find(n=>n.split(/\s+/).map(w=>w[0]).join('').toUpperCase().startsWith(x.code[0])&&n.toUpperCase().includes(x.code.slice(0,3)));return{name:c||x.code,short:x.code.slice(0,4),players:pqNames(x.raw)}};
- const T=teams.slice(0,2).map(team);
+  const isCode=m&&teams.length<2&&(/^([A-Z]{2,5}|[a-z]{2,5})$/.test(m[1])||known.has(m[1].toUpperCase().slice(0,3))||(m[2]&&/^[*+#~^•]/.test(m[2])))&&(!t||!/,\s*$/.test(t.raw)||known.has(m[1].toUpperCase().slice(0,3)));
+  if(isCode){t={code:m[1].toUpperCase(),raw:m[2]||''};teams.push(t)}
+  else if(t)t.raw+=' '+l}
+ const team=x=>{const c=clubs.find(n=>n.replace(/[^A-Za-z]/g,'').toUpperCase().startsWith(x.code))||clubs.find(n=>n.toUpperCase().includes(x.code.slice(0,3)));return{name:c||x.code,short:x.code.slice(0,4),players:pqNames(x.raw)}};
+ const T=teams.slice(0,2).map(team);while(T.length<2)T.push({name:'',short:'',players:[]});
  const dt=pqDate(f.Date||'');
- return{fmt:pqFormat(f.Format||'',f.Grade||''),formatText:f.Format||'',grade:(f.Grade||'').replace(/^CN\s+/,''),venue:f.Venue||'',date:dt.date||'',start:dt.start||'',ump:(f.Umpires||'').split(/,|\n/).map(s=>s.trim()).filter(Boolean).join(' / '),coaches:(f.Coaches||'').split('\n').join(' · '),home:T[0],away:T[1]}}
+ return{fmt:pqFormat(f.Format||'',f.Grade||''),formatText:f.Format||'',grade:(f.Grade||'').replace(/^CN\s+/,''),venue:(f.Venue||'').replace(/\s+[^\w()]+$/,'').trim(),date:dt.date||'',start:dt.start||'',ump:(f.Umpires||'').split(/,|\n/).map(s=>s.trim()).filter(Boolean).join(' / '),coaches:(f.Coaches||'').split('\n').join(' · '),home:T[0],away:T[1]}}
 
 const TV='5.1.1';let tessP=null,pq=null,pqTxt='',pqBusy='';
 function loadTess(){if(window.Tesseract)return Promise.resolve();if(tessP)return tessP;tessP=new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='vendor/tesseract/tesseract.min.js';sc.onload=ok;sc.onerror=()=>{tessP=null;no(new Error('load'))};document.head.appendChild(sc)});return tessP}
@@ -448,10 +455,15 @@ async function ocrImage(blob){
   pqStatus('');render();toast(pq.home?'Read — check the details below':'Read, but no teams found — check the text')}
  catch(e){pqStatus('');toast('Could not read that image')}finally{await w.terminate()}}
 function pqPanel(ctx){const p=pq;
- const prev=p?`<div class="bar">Check before ${ctx==='new'?'creating':'updating'}</div><div class="kv small"><b>Format</b><span>${esc(F[p.fmt].name)}${p.formatText?' <span class="mut">('+esc(p.formatText)+')</span>':''}</span><b>Grade</b><span>${esc(p.grade)}</span><b>Venue</b><span>${esc(p.venue)}</span><b>Date</b><span>${esc(fmtDate(p.date))} ${esc(p.start)}</span><b>Umpires</b><span>${esc(p.ump)}</span>
- ${['home','away'].map(h=>p[h]?`<b>${h==='home'?'Home':'Away'}</b><span><b>${esc(p[h].name)}</b> (${esc(p[h].short)}) · ${p[h].players.length} players<br><span class="mut">${esc(p[h].players.join(', '))}</span></span>`:`<b>${h==='home'?'Home':'Away'}</b><span class="flag">not found</span>`).join('')}</div>
- <label class="small" style="display:block;margin-top:8px">Format <select class="ln" id="pqfmt">${Object.entries(F).map(([k,f])=>`<option value="${k}" ${k===p.fmt?'selected':''}>${esc(f.name)}</option>`).join('')}</select></label>
- <div class="row" style="margin-top:10px"><button class="btn pri" data-a="${ctx==='new'?'pqcreate':'pqapply'}" ${p.home&&p.away?'':'disabled'}>${ctx==='new'?'Create match record':'Update this match'}</button><button class="btn" data-a="pqswap">Swap home / away</button><button class="btn" data-a="pqclear">Clear</button></div>`:'';
+ const ok=p&&['home','away'].every(h=>p[h]&&p[h].name.trim()&&p[h].players.length>=2);
+ const tbox=h=>{const t=p[h];return`<div class="pqt"><div class="small" style="font-weight:700">${h==='home'?'Home team':'Away team'}</div><div class="row" style="flex-wrap:nowrap"><input class="ln" data-pq="${h}.name" value="${esc(t.name)}" placeholder="Team name"><input class="ln" style="width:5em" maxlength="4" data-pq="${h}.short" value="${esc(t.short)}" placeholder="ABC"></div>
+  <textarea class="ln" data-pq="${h}.players" style="min-height:150px;margin-top:6px" aria-label="${h} players, one per line">${esc(t.players.join('\n'))}</textarea><div class="small mut">${t.players.length} player${t.players.length===1?'':'s'} · one per line</div></div>`};
+ const prev=p?`<div class="bar">Check and fix before ${ctx==='new'?'creating':'updating'}</div>
+ <div class="kv small"><b>Grade</b><input class="ln" data-pq="grade" value="${esc(p.grade)}"><b>Venue</b><input class="ln" data-pq="venue" value="${esc(p.venue)}"><b>Date</b><input class="ln" type="date" data-pq="date" value="${esc(p.date)}"><b>Start</b><input class="ln" type="time" data-pq="start" value="${esc(p.start)}"><b>Umpires</b><input class="ln" data-pq="ump" value="${esc(p.ump)}">
+ <b>Format</b><select class="ln" id="pqfmt">${Object.entries(F).map(([k,f])=>`<option value="${k}" ${k===p.fmt?'selected':''}>${esc(f.name)}</option>`).join('')}</select></div>
+ <div class="grid2" style="margin-top:8px">${tbox('home')}${tbox('away')}</div>
+ ${ok?'':'<p class="flag" id="pqwarn">Each team needs a name and at least 2 players — fix the boxes above.</p>'}
+ <div class="row" style="margin-top:10px"><button class="btn pri" id="pqgo" data-a="${ctx==='new'?'pqcreate':'pqapply'}" ${ok?'':'disabled'}>${ctx==='new'?'Create match record':'Update this match'}</button><button class="btn" data-a="pqswap">Swap home / away</button><button class="btn" data-a="pqclear">Clear</button></div>`:'';
  return`${ctx==='new'&&view==='list'?'':'<div class="bar">Import from PlayHQ</div>'}<p class="small" style="margin:0 0 8px">Upload or paste a screenshot of the PlayHQ <b>Match info / Teams</b> panel, or copy that text from the PlayHQ page and paste it below.</p>
  <div class="row"><button class="btn pri" data-a="pqpaste">Paste screenshot</button><label class="btn" style="display:inline-flex;align-items:center">Choose screenshot file<input type="file" id="pqfile" accept="image/*" hidden></label></div><p class="small mut" style="margin:6px 0 0">Copy the screenshot first (on a computer, Win+Shift+S or Ctrl+V works too).</p>
  <textarea class="ln" id="pqtext" style="min-height:110px;margin-top:8px" placeholder="…or paste the PlayHQ text here">${esc(pqTxt)}</textarea>
@@ -831,7 +843,7 @@ function render(){const m=M();$('#sub').textContent=m&&view==='sheet'?`${tname(m
 
 /* ---------- Events ---------- */
 function setPath(o,p,v){const k=p.split('.');let t=o;for(let i=0;i<k.length-1;i++)t=t[k[i]];t[k[k.length-1]]=v}
-document.addEventListener('change',e=>{const t=e.target,m=M();if(t.dataset.pf&&pop){pop[t.dataset.pf]=t.value;return}if(t.id==='pqfile'&&t.files[0]){ocrImage(t.files[0]);t.value='';return}if(t.id==='impf'){const r=new FileReader();r.onload=()=>{$('#impt').value=r.result};r.readAsText(t.files[0]);return}if(!m)return;
+document.addEventListener('change',e=>{const t=e.target,m=M();if(t.dataset.pq)return;if(t.dataset.pf&&pop){pop[t.dataset.pf]=t.value;return}if(t.id==='pqfile'&&t.files[0]){ocrImage(t.files[0]);t.value='';return}if(t.id==='impf'){const r=new FileReader();r.onload=()=>{$('#impt').value=r.result};r.readAsText(t.files[0]);return}if(!m)return;
  if(t.dataset.p){setPath(m,t.dataset.p,t.value);if(t.dataset.p==='fmt'){fixInns(m)}if(t.dataset.p.startsWith('toss.')&&m.toss.won&&m.toss.el)m.first=m.toss.el==='bat'?m.toss.won:opp(m.toss.won);save();if(t.tagName==='INPUT')setTimeout(syRender,0);else render();return}
  if(t.dataset.team){const s=t.dataset.team,names=t.value.split('\n').map(x=>x.trim()).filter(Boolean);m.pl[s]=names.map((n,i)=>({n,age:m.pl[s][i]?.age||''}));fixInns(m);save();render();return}
  if(t.dataset.fpp){const[s2,k2]=t.dataset.fpp.split('.');m.inn[s2][+k2].fpp=t.value?+t.value:'';save();render();toast(t.value?`Floating powerplay set: ${ovr(+t.value,fppInfo(m,s2,+k2).fl)}`:'Floating powerplay cleared — automatic');return}
@@ -840,6 +852,8 @@ document.addEventListener('change',e=>{const t=e.target,m=M();if(t.dataset.pf&&p
  if(t.dataset.calc){m.calc=m.calc||{lost:'',when:'1'};m.calc[t.dataset.calc]=t.value;save();render();return}
  if(t.id==='impf'){const r=new FileReader();r.onload=()=>{$('#impt').value=r.result};r.readAsText(t.files[0])}});
 document.addEventListener('paste',e=>{if(!document.getElementById('pqtext'))return;const it=[...(e.clipboardData?.items||[])].find(i=>i.type.startsWith('image/'));if(it){e.preventDefault();ocrImage(it.getAsFile())}});
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset.pq&&pq){const[a,b]=t.dataset.pq.split('.');if(b){if(b==='players')pq[a].players=t.value.split('\n').map(x=>x.trim()).filter(Boolean);else pq[a][b]=t.value}else pq[a]=t.value;
+  const ok=['home','away'].every(h=>pq[h].name.trim()&&pq[h].players.length>=2),g=document.getElementById('pqgo'),w=document.getElementById('pqwarn');if(g)g.disabled=!ok;if(w)w.hidden=ok;return}});
 document.addEventListener('input',e=>{const t=e.target,m=M();if(t.dataset.pf&&pop){pop[t.dataset.pf]=t.value;return}if(t.id==='pqtext'){pqTxt=t.value;return}if(m&&t.dataset.p&&t.tagName==='INPUT'&&t.type!=='time'&&t.type!=='date'){setPath(m,t.dataset.p,t.value);save()}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;if(b.dataset.a==='pclose-bg'&&e.target!==b)return;const d=b.dataset,m=M();
  switch(d.a){
@@ -873,8 +887,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  case'pqread':{const t=(document.getElementById('pqtext')||{}).value||'';if(!t.trim()){toast('Paste the PlayHQ text first');break}pqTxt=t;pq=parsePlayHQ(t);render();if(!pq.home)toast('No teams found — check the text includes the TEAMS section');break}
  case'pqswap':if(pq){[pq.home,pq.away]=[pq.away,pq.home];render()}break;
  case'pqclear':pq=null;pqTxt='';render();break;
- case'pqcreate':{const fk=(document.getElementById('pqfmt')||{}).value||pq.fmt;const src={grade:pq.grade,home:pq.home.name,hs:pq.home.short,away:pq.away.name,as:pq.away.short,venue:pq.venue,date:pq.date,start:pq.start,ump:pq.ump,A:pq.home.players,B:pq.away.players};const c=pq.coaches;pq=null;pqTxt='';newMatch(fk,src);M().meta.coaches=c;save();render();toast('Match record created from PlayHQ');break}
- case'pqapply':{const fk=(document.getElementById('pqfmt')||{}).value||pq.fmt;const mm=m.meta;
+ case'pqcreate':{if(!pq)break;const fk=(document.getElementById('pqfmt')||{}).value||pq.fmt;for(const h of['home','away']){pq[h].short=(pq[h].short||pq[h].name.replace(/[^A-Za-z]/g,'').slice(0,3)).toUpperCase().slice(0,4)}const src={grade:pq.grade,home:pq.home.name,hs:pq.home.short,away:pq.away.name,as:pq.away.short,venue:pq.venue,date:pq.date,start:pq.start,ump:pq.ump,A:pq.home.players,B:pq.away.players};const c=pq.coaches;pq=null;pqTxt='';newMatch(fk,src);M().meta.coaches=c;save();render();toast('Match record created from PlayHQ');break}
+ case'pqapply':{if(!pq)break;const fk=(document.getElementById('pqfmt')||{}).value||pq.fmt;for(const h of['home','away']){pq[h].short=(pq[h].short||pq[h].name.replace(/[^A-Za-z]/g,'').slice(0,3)).toUpperCase().slice(0,4)}const mm=m.meta;
   for(const[k,v]of[['grade',pq.grade],['venue',pq.venue],['date',pq.date],['start',pq.start],['ump',pq.ump],['coaches',pq.coaches],['home',pq.home.name],['hs',pq.home.short],['away',pq.away.name],['as',pq.away.short]])if(v)mm[k]=v;
   m.fmt=fk;for(const[s2,t2]of[['A',pq.home],['B',pq.away]])m.pl[s2]=t2.players.map((n,i)=>({n,age:m.pl[s2][i]?.age||''}));
   fixInns(m);pq=null;pqTxt='';save();render();toast('Teams and match details updated');break}
