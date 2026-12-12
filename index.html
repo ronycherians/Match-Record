@@ -113,6 +113,13 @@ ul.g li{padding:7px 2px;border-bottom:1px solid var(--line)}
 .pf{display:grid;gap:3px;font-size:12.5px;font-weight:700;color:var(--mut);margin-top:10px}.pf select,.pf input{border:1px solid var(--line);border-radius:8px;min-height:44px;padding:6px 10px;font-size:16px;background:var(--card);color:var(--ink);font-weight:400}
 .pgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 body.popopen{overflow:hidden}
+.bwc{border:1px solid var(--line);border-radius:8px;padding:12px;background:light-dark(#f7fbff,#141c26)}
+.bal{width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#e0533f,#a3201b);box-shadow:inset 0 0 0 2px rgba(255,255,255,.25);flex:none}
+.lnk{border:0;background:none;color:var(--blue);padding:0;font:inherit;text-decoration:underline;cursor:pointer}
+.chip:disabled{opacity:.35}
+details.fulls{margin-top:12px;border:1px dashed var(--line);border-radius:8px;padding:0 10px}
+details.fulls>summary{cursor:pointer;padding:12px 2px;font-weight:500}
+details.fulls>.pg{margin-bottom:10px}
 .finbar{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-top:12px}
 @media(max-width:600px){.hero{padding:12px 14px;margin-bottom:10px}.hero .meta:last-child{display:none}.trow{margin-top:8px;gap:10px}.bdg{width:36px;height:36px}.trow .nm{font-size:15.5px}.trow .nm small{display:none}.res{margin-top:10px;padding:6px 10px;font-size:13.5px}
  .wrap{padding-top:10px}.pb{padding:12px}.ph{padding:11px 12px}.bx{width:34px;height:34px}}
@@ -308,7 +315,7 @@ function cleanMatch(o){if(!o||typeof o!=='object'||!o.pl||!o.inn)throw new Error
   inn[s]=ARR(o.inn[s],2).map(x=>{x=x||{};const bf={};if(x.bf&&typeof x.bf==='object')for(const[k,v]of Object.entries(x.bf).slice(0,30))if(/^\d{1,2}$/.test(k))bf[k]={m:S_(v&&v.m,3),r:S_(v&&v.r,4)};
    return{ovs:ARR(x.ovs,300).map(v=>({b:Math.min(29,Math.max(0,Math.floor(N_(v&&v.b)))),t:T_(v&&v.t)})),
     bats:ARR(x.bats,30).map(b=>{b=b||{};return{time:T_(b.time),ob:S_(b.ob,8),how:HOW.includes(b.how)?b.how:'',bw:I_(b.bw),f:I_(b.f),r:S_(b.r,5),outs:S_(b.outs,3)}}),
-    total:S_(x.total,6),wk:S_(x.wk,3),oversTxt:S_(x.oversTxt,6),start:T_(x.start),finish:T_(x.finish),rev:S_(x.rev,4),target:S_(x.target,6),par:S_(x.par,6),time:T_(x.time),fpp:x.fpp?Math.floor(N_(x.fpp)):'',bf,order:[...new Set(ARR(x.order,30).map(v=>Math.floor(N_(v))).filter(v=>v>=0&&v<30))]}})}
+    total:S_(x.total,6),wk:S_(x.wk,3),oversTxt:S_(x.oversTxt,6),start:T_(x.start),finish:T_(x.finish),rev:S_(x.rev,4),target:S_(x.target,6),par:S_(x.par,6),time:T_(x.time),fpp:x.fpp?Math.floor(N_(x.fpp)):'',bf,curB:x.curB===''||x.curB==null?'':Math.min(29,Math.max(0,Math.floor(N_(x.curB)))),order:[...new Set(ARR(x.order,30).map(v=>Math.floor(N_(v))).filter(v=>v>=0&&v<30))]}})}
  const m={id,fmt:F[o.fmt]?o.fmt:'od50',created:N_(o.created)||Date.now(),updated:N_(o.updated)||Date.now(),meta,pl,inn,
   toss:{won:side(o.toss&&o.toss.won),el:['bat','bowl'].includes(o.toss&&o.toss.el)?o.toss.el:''},first:side(o.first)||'A',curInn:Math.min(4,Math.max(0,Math.floor(N_(o.curInn)))),
   rain:ARR(o.rain,10).map(r=>{r=r||{};return{stop:T_(r.stop),res:T_(r.res),lost:S_(r.lost,4),at:S_(r.at,6),sc:S_(r.sc,5),wk:S_(r.wk,3)}}),
@@ -316,7 +323,7 @@ function cleanMatch(o){if(!o||typeof o!=='object'||!o.pl||!o.inn)throw new Error
  if(!m.rain.length)m.rain=[{stop:'',res:'',lost:'',at:'',sc:'',wk:''}];while(m.inc.length<7)m.inc.push('');
  return m}
 /* ---------- Model ---------- */
-const blankInn=n=>({order:[],ovs:[],bats:Array.from({length:n},()=>({time:'',ob:'',how:'',bw:'',f:'',r:'',outs:''})),total:'',wk:'',oversTxt:'',start:'',finish:'',rev:'',target:'',par:'',time:''});
+const blankInn=n=>({order:[],curB:'',ovs:[],bats:Array.from({length:n},()=>({time:'',ob:'',how:'',bw:'',f:'',r:'',outs:''})),total:'',wk:'',oversTxt:'',start:'',finish:'',rev:'',target:'',par:'',time:''});
 function newMatch(fk,src){const R=F[fk];const s=src||{grade:'',home:'',hs:'',away:'',as:'',venue:'',date:today(),start:'',ump:'',A:[],B:[]};
  const id='m'+Date.now();
  const m={id,fmt:fk,created:Date.now(),meta:{grade:s.grade,home:s.home,hs:s.hs,away:s.away,as:s.as,venue:s.venue,date:s.date,start:s.start,ump:s.ump,scorer:''},
@@ -462,18 +469,58 @@ function tabs(m){const q=seqOf(m),c=curIdx(m),t=[['info','Match info'],['teams',
  t.push(['sum',c>=q.length?'Summary':'Scorecard'],['rain','Rain & result'],['rules','Rules'],['share','Share']);
  if(tab.startsWith('past-'))t.splice(2,0,[tab,`${ORD[+tab.slice(5)]} inns (done)`]);return t}
 function defaultTab(m){const q=seqOf(m),c=curIdx(m);if(c>=q.length)return'sum';const started=['A','B'].some(s=>m.inn[s].some(i=>i.ovs.length||i.total!==''||i.bats.some(b=>b.how||b.r!=='')));return started||m.toss.won?'inn':'info'}
+let bowlSel=null;
+function bowlerOK(m,s,k,i){const inn=m.inn[s][k],L=inn.ovs.length,last=inn.ovs[L-1],q=quota(m,maxOv(m,s,k)||0),n=inn.ovs.filter(o=>o.b===i).length;
+ if(last&&last.b===i)return'bowled the last over';if(n>=q.max)return`reached ${q.max} overs`;return''}
+function bfig(m,s,k,i){const inn=m.inn[s][k],o=inn.ovs.filter(x=>x.b===i).length,f=inn.bf?.[i]||{};return`${o}-${f.m||0}-${f.r||'–'}-${wkOf(m,s,k,i)}`}
+function setupCard(m,s,k){const inn=m.inn[s][k],ord=innOrder(m,s,k),b=opp(s),needBat=ord.length<2,needBowl=inn.curB===''||inn.curB==null;
+ const okBat=!needBat||openSel.length===2,okBowl=!needBowl||bowlSel!=null;
+ return`<section class="pg"><div class="ph"><h2>Start the innings</h2><p>Pick who opens. Everyone else appears only when they're needed.</p></div><div class="pb">
+ ${needBat?`<div class="bar">1 · Opening batters (${esc(tshort(m,s))})</div><p class="small mut" style="margin:0 0 6px">Tap two names: striker first.</p><div class="chips">${m.pl[s].map((p,i)=>{const n=openSel.indexOf(i);return`<button class="chip ${n>=0?'on':''}" data-a="opener" data-i="${i}">${n>=0?`<b>${n+1}</b> `:''}${esc(p.n)}</button>`}).join('')}</div>`:`<p class="small">Batting: <b>${esc(m.pl[s][ord[0]].n)}</b> &amp; <b>${esc(m.pl[s][ord[1]].n)}</b></p>`}
+ ${needBowl?`<div class="bar">${needBat?'2':'1'} · Opening bowler (${esc(tshort(m,b))})</div><div class="chips">${m.pl[b].map((p,i)=>`<button class="chip ${bowlSel===i?'on':''}" data-a="bowlsel" data-i="${i}">${esc(p.n)}</button>`).join('')}</div>`:''}
+ <button class="btn pri" style="width:100%;margin-top:12px" data-a="startinn" data-s="${s}" data-k="${k}" ${okBat&&okBowl?'':'disabled'}>${okBat&&okBowl?'Start innings':needBat&&openSel.length<2?`Select ${2-openSel.length} more batter${openSel.length===1?'':'s'}`:'Select the opening bowler'}</button></div></section>`}
+function creaseBlock(m,s,k){const R=F[m.fmt],inn=m.inn[s][k],key=`inn.${s}.${k}`,ord=innOrder(m,s,k),cr=crease(m,s,k),yet=yetBat(m,s,k),w=wkCount(m,s,k),lim=allOutN(m,s);
+ const pos=i=>ord.indexOf(i)+1;
+ const card=i=>{const b=inn.bats[i];return`<div class="crs"><div class="crn"><span class="pos">${pos(i)}</span><div><b>${esc(m.pl[s][i].n)}</b><div class="small mut">${R.unl&&+b.outs?`out ${b.outs}× · `:''}batting</div></div></div>
+  <label class="crr">Runs<input data-p="${key}.bats.${i}.r" value="${esc(b.r)}" inputmode="numeric" aria-label="Runs for ${esc(m.pl[s][i].n)}"></label>
+  <div class="crb"><button class="btn red" data-a="outpop" data-s="${s}" data-k="${k}" data-i="${i}">Out</button><button class="btn sm" data-a="retpop" data-s="${s}" data-k="${k}" data-i="${i}">Retire</button>${cr.length>2?`<button class="btn sm" data-a="unbat" data-s="${s}" data-k="${k}" data-i="${i}">Not in yet</button>`:''}</div></div>`};
+ const gone=ord.filter(i=>OFF(inn.bats[i].how)),lastW=gone.filter(i=>OUTISH(inn.bats[i].how)).sort((x,y)=>(parseFloat(inn.bats[y].ob)||0)-(parseFloat(inn.bats[x].ob)||0))[0];
+ const rets=gone.filter(i=>/^retired (hurt|not out)$/.test(inn.bats[i].how));
+ return`${cr.length>2?'<p class="flag" style="margin:0 0 8px">3 batters showing — tap Not in yet on the one who hasn\'t come in.</p>':''}${cr.map(card).join('')||'<p class="small mut">No batters at the crease.</p>'}
+ ${cr.length<2&&yet.length&&(R.unl||w<lim)?`<button class="btn pri" style="width:100%;margin-top:4px" data-a="nextpop" data-s="${s}" data-k="${k}">Select next batter in</button>`:''}
+ ${cr.length<2&&rets.length?rets.map(i=>`<button class="btn sm" style="margin-top:6px" data-a="back" data-s="${s}" data-k="${k}" data-i="${i}">Return ${esc(m.pl[s][i].n)} (${esc(inn.bats[i].how)})</button>`).join(' '):''}
+ ${!R.unl&&w>=lim?`<p class="flag" style="margin-top:8px">All out (${w} wickets) — enter the total and finish the innings.</p>`:''}
+ ${lastW!=null?`<p class="small mut" style="margin:6px 0 0">Last wicket: <b>${esc(m.pl[s][lastW].n)}</b> ${dtext(m,s,inn.bats[lastW])}${inn.bats[lastW].ob?' · '+esc(inn.bats[lastW].ob)+' ov':''} · ${w} down</p>`:''}`}
+function bowlerBlock(m,s,k){const R=F[m.fmt],inn=m.inn[s][k],b=opp(s),n=maxOv(m,s,k),q=quota(m,n||0),L=inn.ovs.length,cur=inn.curB;
+ if(n&&L>=n)return`<p><b>All ${n} overs bowled.</b> Enter the total and finish the innings.</p>${L?`<button class="btn sm" data-a="undoov" data-s="${s}" data-k="${k}">Undo last over</button>`:''}`;
+ if(cur===''||cur==null)return`<button class="btn pri" style="width:100%" data-a="bowlpop" data-s="${s}" data-k="${k}">Select bowler for over ${L+1}</button>${L?`<button class="btn sm" style="margin-top:8px" data-a="undoov" data-s="${s}" data-k="${k}">Undo last over</button>`:''}`;
+ const p=m.pl[b][cur],age=AGE[p?.age],mine=inn.ovs.filter(o=>o.b===cur).length,sp=spells(inn.ovs,cur),fm=fieldMax(m,s,k,L+1);
+ let warn='';if(age&&R.age){const c=sp[sp.length-1];if(R.inns===1&&mine>=age[1])warn=`${p.age} limit of ${age[1]} overs reached`;else if(c&&c.end===L-1&&c.n>=age[0])warn=`${p.age} spell limit (${age[0]}) reached — needs a rest`}
+ const why=bowlerOK(m,s,k,cur);
+ const other=L?m.pl[b][inn.ovs[L-1].b]?.n:'';
+ return`<div class="bwc"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><div class="small mut">Over ${L+1}${n?' of '+n:''}${fm&&fm[0]===2?` · <span class="pill pp">${esc(fm[1].replace(' (not taken — automatic)',' (auto)'))}</span>`:''}</div><b style="font-size:18px">${esc(p?.n||'?')}</b><div class="small mut">${mine} of ${q.max===Infinity?'∞':q.max} overs · O-M-R-W ${bfig(m,s,k,cur)}</div></div><span class="bal" aria-hidden="true"></span></div>
+ ${warn||why?`<p class="flag" style="margin:6px 0 0">${esc(warn||why)} — change the bowler.</p>`:''}
+ <div class="row" style="margin-top:10px"><button class="btn pri" style="flex:1;min-height:50px;font-size:16px" data-a="ovdone" data-s="${s}" data-k="${k}" ${why?'disabled':''}>✓ Over ${L+1} complete</button><button class="btn" style="min-height:50px" data-a="bowlpop" data-s="${s}" data-k="${k}">Change bowler</button></div>
+ ${L?`<p class="small mut" style="margin:8px 0 0">Other end: ${esc(other)} (over ${L}) · <button class="lnk" data-a="undoov" data-s="${s}" data-k="${k}">undo over ${L}</button></p>`:''}</div>`}
+function totalsBlock(m,s,k){const inn=m.inn[s][k],key=`inn.${s}.${k}`,w=wkCount(m,s,k);
+ return`<div class="tot"><label>Innings total${inp(key+'.total',inn.total,'inputmode="numeric"')}</label><label>Wickets${inp(key+'.wk',inn.wk,`inputmode="numeric" placeholder="${w}"`)}</label><label>Overs${inp(key+'.oversTxt',inn.oversTxt,`inputmode="decimal" placeholder="${inn.ovs.length}"`)}</label></div>
+ <div class="tot"><label>Start<div class="row" style="flex-wrap:nowrap">${inp(key+'.start',inn.start,'type="time"')}<button class="now" data-a="now" data-p="${key}.start">Now</button></div></label><label>Finish<div class="row" style="flex-wrap:nowrap">${inp(key+'.finish',inn.finish,'type="time"')}<button class="now" data-a="now" data-p="${key}.finish">Now</button></div></label></div>`}
 function innView(m,idx,past){const q=seqOf(m),{s,k}=q[idx],inn=m.inn[s][k],R=F[m.fmt],b=opp(s);
  const done=q.slice(0,curIdx(m)).map((x,i)=>`<button class="btn sm" data-a="tab" data-t="past-${i}">${ORD[i]} inns · ${esc(tshort(m,x.s))} ${esc(scoreOf(m,x.s)[x.k]?.t||'')}</button>`).join('');
- const sc=inn.total!==''?`${inn.total}/${wk(m,s,k)}`:`${inn.ovs.length} ov`;
+ const sc=inn.total!==''?`${inn.total}/${wk(m,s,k)}`:`${wkCount(m,s,k)} wkt · ${inn.ovs.length} ov`;
  const nxt=q[idx+1];
- const fin=past?`<div class="finbar"><p class="small mut" style="margin:0 0 8px">This innings is finished. Changes still save.</p><div class="row"><button class="btn" data-a="tab" data-t="${curIdx(m)<q.length?'inn':'sum'}">Back to ${curIdx(m)<q.length?'current innings':'scorecard'}</button><button class="btn" data-a="reopen" data-i="${idx}">Reopen as current innings</button></div></div>`
-  :`<div class="finbar"><p class="small" style="margin:0 0 8px">${inn.total===''?'<span class="flag">Enter the innings total on the Batters list before finishing.</span>':`<b>${esc(tname(m,s))} ${esc(inn.total)}/${wk(m,s,k)}</b> (${esc(oversStr(inn))} ov)`}</p>
+ const head=`<section class="ihead"><div class="row" style="justify-content:space-between"><div><div class="small mut">${ORD[idx]} innings${past?' · finished':''}</div><h2 style="font-size:21px">${esc(tname(m,s))} batting</h2><div class="small mut">${esc(tname(m,b))} bowling</div></div><div class="num" style="font-size:26px;font-weight:700;text-align:right">${esc(sc)}</div></div>${fppPanel(m,s,k)}</section>`;
+ if(past)return`${head}${pgBat(m,s,k)}${pgBowl(m,b,k)}<div class="finbar"><p class="small mut" style="margin:0 0 8px">This innings is finished. Changes still save.</p><div class="row"><button class="btn" data-a="tab" data-t="${curIdx(m)<q.length?'inn':'sum'}">Back to ${curIdx(m)<q.length?'current innings':'scorecard'}</button><button class="btn" data-a="reopen" data-i="${idx}">Reopen as current innings</button></div></div>`;
+ const ord=innOrder(m,s,k);
+ if(ord.length<2||((inn.curB===''||inn.curB==null)&&!inn.ovs.length))return head+setupCard(m,s,k)+(done?`<div class="row" style="margin-top:10px"><span class="small mut">Finished:</span>${done}</div>`:'');
+ const fin=`<div class="finbar"><p class="small" style="margin:0 0 8px">${inn.total===''?'<span class="flag">Enter the innings total above before finishing.</span>':`<b>${esc(tname(m,s))} ${esc(inn.total)}/${wk(m,s,k)}</b> (${esc(oversStr(inn))} ov)`}</p>
    <button class="btn ${confirmFin?'org':'pri'}" style="width:100%" data-a="finish">${confirmFin?'Tap again to confirm':nxt?`Finish ${ORD[idx]} innings → ${esc(tname(m,nxt.s))} bat`:'Finish innings → match summary'}</button></div>`;
- return`<section class="ihead"><div class="row" style="justify-content:space-between"><div><div class="small mut">${ORD[idx]} innings${past?' · finished':''}</div><h2 style="font-size:21px">${esc(tname(m,s))} batting</h2><div class="small mut">${esc(tname(m,b))} bowling</div></div><div class="num" style="font-size:28px;font-weight:700">${esc(sc)}</div></div>
- ${fppPanel(m,s,k)}
- <div class="seg"><button class="${innSeg==='bat'?'on':''}" data-a="seg" data-v="bat">${esc(tshort(m,s))} batters</button><button class="${innSeg==='bowl'?'on':''}" data-a="seg" data-v="bowl">${esc(tshort(m,b))} bowlers</button></div></section>
- ${innSeg==='bat'?pgBat(m,s,k):pgBowl(m,b,k)}
- ${fin}${done&&!past?`<div class="row" style="margin-top:10px"><span class="small mut">Finished:</span>${done}</div>`:''}`}
+ return`${head}
+ <section class="pg"><div class="ph"><h2>At the crease</h2></div><div class="pb">${creaseBlock(m,s,k)}</div></section>
+ <section class="pg" style="margin-top:12px"><div class="ph"><h2>Bowling</h2></div><div class="pb">${bowlerBlock(m,s,k)}</div></section>
+ <section class="pg" style="margin-top:12px"><div class="ph"><h2>Innings</h2></div><div class="pb">${totalsBlock(m,s,k)}</div></section>
+ <details class="fulls"><summary>Full sheets &amp; corrections <span class="small mut">· all batters, all bowlers, over boxes</span></summary>${pgBat(m,s,k)}${pgBowl(m,b,k)}</details>
+ ${fin}${done?`<div class="row" style="margin-top:10px"><span class="small mut">Finished:</span>${done}</div>`:''}`}
 
 function dtext(m,s,b){const o=m.pl[opp(s)],f=b.f!==''&&o[+b.f]?o[+b.f].n:'',bw=b.bw!==''&&o[+b.bw]?o[+b.bw].n:'';
  switch(b.how){case'caught':return f&&f===bw?`c &amp; b ${esc(bw)}`:`c ${esc(f||'?')} b ${esc(bw||'?')}`;case'bowled':return`b ${esc(bw||'?')}`;case'lbw':return`lbw b ${esc(bw||'?')}`;
@@ -640,10 +687,13 @@ function pgBat(m,s,k){const R=F[m.fmt],inn=m.inn[s][k],key=`inn.${s}.${k}`,ord=i
 const POPHOW=['bowled','caught','lbw','run out','stumped','hit wicket','obstructing the field','hit the ball twice','timed out','retired out'];
 const RETHOW=['retired hurt','retired not out','retired out'];
 const HLAB=x=>x==='lbw'?'LBW':x.charAt(0).toUpperCase()+x.slice(1);
-function curBowler(inn){const L=inn.ovs.length;return L>=2?String(inn.ovs[L-2].b):''}
+function curBowler(inn){if(inn.curB!==''&&inn.curB!=null)return String(inn.curB);const L=inn.ovs.length;return L>=2?String(inn.ovs[L-2].b):''}
 function popHTML(m){if(!pop||!m)return'';const R=F[m.fmt],inn=m.inn[pop.s]?.[pop.k];if(!inn)return'';const bt=m.pl[pop.s],fl=m.pl[opp(pop.s)];
  let h='';
- if(pop.t==='next'){const yet=yetBat(m,pop.s,pop.k);
+ if(pop.t==='bowl'){const L=inn.ovs.length,q=quota(m,maxOv(m,pop.s,pop.k)||0);
+  h=`<h3>Bowler for over ${L+1}</h3><p class="small mut" style="margin:0 0 6px">${esc(tname(m,opp(pop.s)))} · limit ${q.max===Infinity?'none':q.max+' overs each'}</p><div class="chips">${fl.map((p,i)=>{const why=bowlerOK(m,pop.s,pop.k,i),o=inn.ovs.filter(x=>x.b===i).length;return`<button class="chip ${String(inn.curB)===String(i)?'on':''}" data-a="pickbowl" data-i="${i}" ${why?'disabled':''} title="${esc(why)}">${esc(p.n)}${o?` <span class="small">(${o})</span>`:''}</button>`}).join('')}</div>
+  <p class="small mut">Greyed out: bowled the last over, or reached the limit. Number = overs bowled.</p><div class="row" style="margin-top:10px"><button class="btn" data-a="pclose">Cancel</button></div>`}
+ else if(pop.t==='next'){const yet=yetBat(m,pop.s,pop.k);
   h=`<h3>Next batter in</h3><p class="small mut" style="margin:0 0 6px">${esc(tname(m,pop.s))} · ${wkCount(m,pop.s,pop.k)} down</p><div class="chips">${yet.map(i=>`<button class="chip" data-a="nextbat" data-i="${i}">${esc(bt[i].n)}</button>`).join('')}</div>
   <div class="row" style="margin-top:14px"><button class="btn" data-a="pclose">Not now</button></div>`}
  else{const b=inn.bats[pop.i],ret=pop.t==='ret',list=ret?RETHOW:POPHOW,L=inn.ovs.length;
@@ -741,10 +791,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
   if(n&&inn.ovs.length>=n){toast(`All ${n} overs have been bowled`);break}
   if(last&&last.b===i){toast(`${m.pl[d.s][i].n} bowled the previous over — can't bowl consecutive overs`);break}
   if(mine.length>=q.max){toast(`${m.pl[d.s][i].n} has reached the ${q.max}-over limit`);break}
-  inn.ovs.push({b:i,t:nowHM()});if(!inn.start&&inn.ovs.length===1)inn.start=inn.ovs[0].t;save();render();
+  inn.ovs.push({b:i,t:nowHM()});if(!inn.start&&inn.ovs.length===1)inn.start=inn.ovs[0].t;{const L=inn.ovs.length;inn.curB='';if(L>=2&&!(n&&L>=n)){const c=inn.ovs[L-2].b;if(!bowlerOK(m,bs,k,c))inn.curB=c}}save();render();
   {const f=fppInfo(m,bs,k),nx=inn.ovs.length+1;if(f&&f.fl){if(nx===f.from&&!f.chosen){toast(`Floating powerplay can now be taken (start over ${f.from}–${f.to})`);break}if(nx===f.start){toast(`Over ${nx}: floating powerplay${f.chosen?'':' (automatic)'} — max 2 outside`);break}}}
   const at=inn.ovs.length;if(F[m.fmt].drinks.includes(at))toast(`Drinks break — end of over ${at}`);else if(n&&at===n)toast('Innings overs complete');break}
- case'undoov':{const inn=m.inn[d.s][+d.k];inn.ovs.pop();save();render();toast('Last over removed');break}
+ case'undoov':{const inn=m.inn[d.s][+d.k];const u=inn.ovs.pop();if(u)inn.curB=u.b;save();render();toast('Last over removed');break}
  case'now':setPath(m,d.p,nowHM());save();render();break;
  case'out':{const inn=m.inn[d.s][+d.k],b=inn.bats[+d.i],bo=m.inn[d.s][+d.k].ovs.length;b.time=nowHM();if(!b.ob)b.ob=bo+'.';save();render();toast('Time and over recorded — add the ball');break}
  case'addrain':m.rain.push({stop:'',res:'',lost:'',at:'',sc:'',wk:''});save();render();break;
@@ -761,6 +811,22 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
   fixInns(m);pq=null;pqTxt='';save();render();toast('Teams and match details updated');break}
  case'useres':m.result=autoResult(m);save();render();break;
  case'install':{if(installEvt){installEvt.prompt();installEvt.userChoice.then(c=>{if(c.outcome==='accepted'){toast('Installed — open it from your home screen');$('#instbtn').hidden=true}installEvt=null})}else toast(/iphone|ipad/i.test(navigator.userAgent)?'In Safari tap Share, then Add to Home Screen':'Use the browser menu: Install app / Add to Home screen');break}
+ case'bowlsel':bowlSel=+d.i;render();break;
+ case'startinn':{const inn=m.inn[d.s][+d.k];if(innOrder(m,d.s,+d.k).length<2){if(openSel.length!==2)break;inn.order=[...openSel]}if(inn.curB===''||inn.curB==null){if(bowlSel==null)break;inn.curB=bowlSel}openSel=[];bowlSel=null;if(!inn.start)inn.start=nowHM();save();render();toast('Innings started');break}
+ case'bowlpop':pop={t:'bowl',s:d.s,k:+d.k};renderPop();break;
+ case'pickbowl':{if(!pop)break;const inn=m.inn[pop.s][pop.k];inn.curB=+d.i;const nm=m.pl[opp(pop.s)][+d.i].n,L=inn.ovs.length;pop=null;save();render();toast(`${nm} to bowl over ${L+1}`);break}
+ case'ovdone':{const s2=d.s,k2=+d.k,inn=m.inn[s2][k2],cur=inn.curB;if(cur===''||cur==null)break;const why=bowlerOK(m,s2,k2,cur);if(why){toast(`Can't: ${m.pl[opp(s2)][cur].n} ${why}`);break}
+  const n=maxOv(m,s2,k2);if(n&&inn.ovs.length>=n){toast(`All ${n} overs bowled`);break}
+  inn.ovs.push({b:cur,t:nowHM()});if(!inn.start)inn.start=inn.ovs[0].t;const L=inn.ovs.length;
+  let nextB='';if(!(n&&L>=n)&&L>=2){const c=inn.ovs[L-2].b;if(!bowlerOK(m,s2,k2,c))nextB=c}
+  inn.curB=nextB;save();render();
+  const f=fppInfo(m,s2,k2),nx=L+1;
+  if(n&&L>=n)toast('Innings overs complete');
+  else if(F[m.fmt].drinks.includes(L))toast(`Drinks break — end of over ${L}`);
+  else if(f&&f.fl&&nx===f.from&&!f.chosen)toast(`Floating powerplay can now be taken (start over ${f.from}–${f.to})`);
+  else if(f&&f.fl&&nx===f.start)toast(`Over ${nx}: floating powerplay — max 2 outside`);
+  if(!(n&&L>=n)&&nextB===''){pop={t:'bowl',s:s2,k:k2};renderPop()}
+  break}
  case'opener':{const i=+d.i,n=openSel.indexOf(i);if(n>=0)openSel.splice(n,1);else if(openSel.length<2)openSel.push(i);else{openSel=[openSel[1],i]}render();break}
  case'openers':{const inn=m.inn[d.s][+d.k];if(openSel.length!==2)break;inn.order=[...openSel];openSel=[];if(!inn.start)inn.start=nowHM();save();render();toast('Openers in — tap Out when a wicket falls');break}
  case'outpop':case'retpop':{const inn=m.inn[d.s][+d.k],b=inn.bats[+d.i];pop={t:d.a==='retpop'?'ret':'out',s:d.s,k:+d.k,i:+d.i,how:d.a==='retpop'?'retired hurt':'',bw:curBowler(inn),f:'',ob:'',time:nowHM(),r:b.r};renderPop();break}
