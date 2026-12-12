@@ -128,6 +128,9 @@ details.fulls>.pg{margin-bottom:10px}
 .uabox{margin-top:10px;padding:10px;border-radius:8px;background:light-dark(#f3e5f5,#2a1530);font-size:14px}
 .ual{display:grid;gap:4px}.uar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;border-bottom:1px solid var(--line);padding:4px 0}.uar span{flex:1 1 9em;min-width:0}
 .uar select{min-height:38px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);padding:0 6px;font-size:15px}.uar .chip{min-height:36px;padding:4px 12px;margin:0}
+.vrow{display:flex;gap:10px;align-items:center;margin:8px 0}.vrow select{flex:1;min-height:46px;border:1px solid var(--line);border-radius:8px;padding:0 10px;font-size:16px;background:var(--card);color:var(--ink)}
+.vn{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--org);color:#2a1a00;font:700 20px "Roboto Condensed",Roboto,Arial,sans-serif;flex:none}.vn.sm{width:26px;height:26px;font-size:14px}
+tr.vtop td{background:light-dark(#fff8ea,#2a2312)}
 .finbar{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-top:12px}
 @media(max-width:600px){.hero{padding:12px 14px;margin-bottom:10px}.hero .meta:last-child{display:none}.trow{margin-top:8px;gap:10px}.bdg{width:36px;height:36px}.trow .nm{font-size:15.5px}.trow .nm small{display:none}.res{margin-top:10px;padding:6px 10px;font-size:13.5px}
  .wrap{padding-top:10px}.pb{padding:12px}.ph{padding:11px 12px}.bx{width:34px;height:34px}}
@@ -327,7 +330,7 @@ function cleanMatch(o){if(!o||typeof o!=='object'||!o.pl||!o.inn)throw new Error
  const m={id,fmt:F[o.fmt]?o.fmt:'od50',created:N_(o.created)||Date.now(),updated:N_(o.updated)||Date.now(),meta,pl,inn,
   toss:{won:side(o.toss&&o.toss.won),el:['bat','bowl'].includes(o.toss&&o.toss.el)?o.toss.el:''},first:side(o.first)||'A',curInn:Math.min(4,Math.max(0,Math.floor(N_(o.curInn)))),
   rain:ARR(o.rain,10).map(r=>{r=r||{};return{stop:T_(r.stop),res:T_(r.res),lost:S_(r.lost,4),at:S_(r.at,6),sc:S_(r.sc,5),wk:S_(r.wk,3)}}),
-  inc:ARR(o.inc,12).map(t=>S_(t,200)),result:S_(o.result,200),calc:{lost:S_(o.calc&&o.calc.lost,4),when:o.calc&&o.calc.when==='2'?'2':'1'}};
+  inc:ARR(o.inc,12).map(t=>S_(t,200)),votes:(()=>{const v={};for(const n of['3','2','1']){const x=o.votes&&o.votes[n];if(typeof x==='string'&&/^[AB]\.\d{1,2}$/.test(x))v[n]=x}return v})(),result:S_(o.result,200),calc:{lost:S_(o.calc&&o.calc.lost,4),when:o.calc&&o.calc.when==='2'?'2':'1'}};
  if(!m.rain.length)m.rain=[{stop:'',res:'',lost:'',at:'',sc:'',wk:''}];while(m.inc.length<7)m.inc.push('');
  return m}
 /* ---------- Model ---------- */
@@ -474,7 +477,7 @@ function seqOf(m){const R=F[m.fmt],q=[];for(let k=0;k<R.inns;k++)for(const s of[
 function curIdx(m){return Math.min(m.curInn||0,seqOf(m).length)}
 function tabs(m){const q=seqOf(m),c=curIdx(m),t=[['info','Match info'],['teams','Teams']];
  if(c<q.length)t.push(['inn',`${ORD[c]} inns: ${tshort(m,q[c].s)} bat`]);
- t.push(['sum',c>=q.length?'Summary':'Scorecard'],['rain','Rain & result'],['rules','Rules'],['share','Share']);
+ t.push(['sum',c>=q.length?'Summary':'Scorecard'],['votes','Votes'],['rain','Rain & result'],['rules','Rules'],['share','Share']);
  if(tab.startsWith('past-'))t.splice(2,0,[tab,`${ORD[+tab.slice(5)]} inns (done)`]);return t}
 function defaultTab(m){const q=seqOf(m),c=curIdx(m);if(c>=q.length)return'sum';const started=['A','B'].some(s=>m.inn[s].some(i=>i.ovs.length||i.total!==''||i.bats.some(b=>b.how||b.r!=='')));return started||m.toss.won?'inn':'info'}
 let bowlSel=null,fullsOpen=false;
@@ -580,7 +583,7 @@ function sumHTML(m){const R=F[m.fmt],res=m.result||autoResult(m);
  const rain=m.rain.filter(r=>r.stop||r.res||r.lost).map(r=>`${esc(r.stop||'?')}–${esc(r.res||'?')} (${esc(r.lost||diff(r.stop,r.res)||'?')} min lost${r.at?', at '+esc(r.at)+' ov':''}${r.sc?', '+esc(r.sc)+'/'+esc(r.wk||0):''})`);
  const inc=m.inc.filter(Boolean);
  const det=[['Toss',m.toss.won?`${tname(m,m.toss.won)}, elected to ${m.toss.el||'—'}`:''],['Venue',m.meta.venue],['Date',[fmtDate(m.meta.date),m.meta.start].filter(Boolean).join(' · ')],['Format',R.name],['Umpires',m.meta.ump],['Scorer',m.meta.scorer],['Coaches',m.meta.coaches],
-  ['Revised overs',['A','B'].map(s=>m.inn[s][0].rev?`${tshort(m,s)} ${m.inn[s][0].rev}`:'').filter(Boolean).join(', ')],['DLS target',m.inn[opp(m.first)][0].target],['Interruptions',rain.join('; ')],['Incidents',inc.join('; ')],['Points',points(m)]].filter(x=>x[1]);
+  ['Revised overs',['A','B'].map(s=>m.inn[s][0].rev?`${tshort(m,s)} ${m.inn[s][0].rev}`:'').filter(Boolean).join(', ')],['DLS target',m.inn[opp(m.first)][0].target],['Interruptions',rain.join('; ')],['Incidents',inc.join('; ')],['Points',points(m)],['Umpires\' votes',votesLine(m)]].filter(x=>x[1]);
  return`<div class="sum"><style>
 .sum{background:#fff;color:#1b2430;font:14px/1.45 Roboto,Arial,sans-serif;max-width:820px;margin:0 auto;border-radius:10px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.12);-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .s-hd{background:linear-gradient(135deg,#0b2e5e,#174b8c);color:#fff;padding:18px 22px}
@@ -604,6 +607,39 @@ function sumHTML(m){const R=F[m.fmt],res=m.result||autoResult(m);
 <div class="s-r">${esc(res||'Result to be confirmed')}</div>
 <div class="s-bd">${inns||'<p class="s-d">No scores entered yet.</p>'}<div class="s-inn"><div class="s-ih"><span>Match details</span></div><div style="padding:10px 12px"><div class="s-det">${det.map(([a,b])=>`<b>${esc(a)}</b><span>${esc(b)}</span>`).join('')}</div></div></div></div>
 <div class="s-ft"><span>${esc(tname(m,'A'))} v ${esc(tname(m,'B'))}${m.meta.venue?' · '+esc(m.meta.venue):''}</span><span>Match Record Sheet</span></div></div>`}
+/* ---------- Player votes (3-2-1) ---------- */
+function matchWinner(m){const r=(m.result||autoResult(m)||'').toLowerCase();for(const s of['A','B'])if(r.startsWith(tname(m,s).toLowerCase()+' won'))return s;return''}
+function perf(m){const R=F[m.fmt],win=matchWinner(m),P={};
+ const key=(s,i)=>s+'.'+i;const get=(s,i)=>P[key(s,i)]||(P[key(s,i)]={s,i,n:m.pl[s][i]?.n||'?',runs:0,no:false,inns:0,w:0,o:0,md:0,rc:0,rcKnown:false,ct:0,st:0,ro:0,bat:0,bowl:0,field:0});
+ for(const s of['A','B'])m.inn[s].forEach((inn,k)=>{const any=inn.total!==''||inn.ovs.length||inn.bats.some(b=>b.how||b.r!=='');if(!any)return;
+  const ov=+oversStr(inn)||inn.ovs.length,rr=inn.total!==''&&ov?+inn.total/ov:null,ord=innOrder(m,s,k);
+  m.pl[s].forEach((p,i)=>{const b=inn.bats[i];if(!b)return;const batted=ord.includes(i)||b.how||b.r!=='';if(!batted||b.how==='did not bat')return;
+   const x=get(s,i),r=+b.r||0;x.runs+=r;x.inns++;const no=!OFF(b.how)||b.how==='retired not out'||b.how==='retired hurt';if(no)x.no=true;
+   x.bat+=r+(r>=100?25:r>=50?10:r>=30?4:0)+(no&&r>=20?3:0);
+   if(b.f!==''&&b.f!=null&&m.pl[opp(s)][+b.f]){const f=get(opp(s),+b.f);if(b.how==='caught')f.ct++;else if(b.how==='stumped')f.st++;else if(b.how==='run out')f.ro++}});
+  m.pl[opp(s)].forEach((p,i)=>{const o=inn.ovs.filter(v=>v.b===i).length,w=wkOf(m,s,k,i);if(!o&&!w)return;const x=get(opp(s),i),f=inn.bf?.[i]||{};
+   x.o+=o;x.w+=w;x.md+=+f.m||0;let econ=0;if(f.r!==''&&f.r!=null){x.rc+=+f.r||0;x.rcKnown=true;if(o>=2&&rr!=null)econ=(rr-(+f.r||0)/o)*o*1.2}
+   x.bowl+=20*w+4*(+f.m||0)+(w>=5?25:w>=3?10:0)+econ})});
+ const list=Object.values(P).map(x=>{x.field=8*x.ct+10*x.st+8*x.ro;x.score=Math.round((x.bat+x.bowl+x.field+(win&&x.s===win?5:0))*10)/10;
+  const why=[];if(x.inns)why.push(`${x.runs}${x.no?'*':''} run${x.runs===1?'':'s'}`);if(x.o||x.w)why.push(x.rcKnown?`${x.w}/${x.rc} (${x.o} ov)`:`${x.w} wkt${x.w===1?'':'s'} (${x.o} ov)`);
+  if(x.ct)why.push(`${x.ct} catch${x.ct>1?'es':''}`);if(x.st)why.push(`${x.st} stumping${x.st>1?'s':''}`);if(x.ro)why.push(`${x.ro} run out${x.ro>1?'s':''}`);x.why=why.join(' · ');return x});
+ return list.filter(x=>x.score>0||x.why).sort((a,b)=>b.score-a.score||b.w-a.w||b.runs-a.runs)}
+const vName=(m,v)=>{if(!v)return'';const[s,i]=v.split('.');return m.pl[s]?.[+i]?`${m.pl[s][+i].n} (${tshort(m,s)})`:''};
+function votesLine(m){const v=m.votes||{};return[3,2,1].filter(n=>v[n]).map(n=>`${n} — ${vName(m,v[n])}`).join(' · ')}
+function pgVotes(m){const R=F[m.fmt],L=perf(m),v=m.votes||{},done=curIdx(m)>=seqOf(m).length,t20=['t20','wt20','o40'].includes(m.fmt);
+ const sug=L.slice(0,3).map(x=>x.s+'.'+x.i);const missing=!['A','B'].some(s=>m.inn[s].some(i=>i.bats.some(b=>b.r!=='')));
+ const opts=sel=>`<option value="">— choose player —</option>`+['A','B'].map(s=>`<optgroup label="${esc(tname(m,s))}">${m.pl[s].map((p,i)=>`<option value="${s}.${i}" ${sel===s+'.'+i?'selected':''}>${esc(p.n)}</option>`).join('')}</optgroup>`).join('');
+ const dup=[3,2,1].map(n=>v[n]).filter(Boolean);const hasDup=new Set(dup).size!==dup.length;
+ return`<section class="pg"><div class="ph"><h2>Umpires' player votes</h2><p>3 – 2 – 1 for best and fairest${done?'':' · provisional, match not finished'}</p></div><div class="pb">
+ ${t20?`<p class="uanote" style="margin:0 0 10px">Umpires' player votes aren't required for T20 matches (except the female 1st grade competition) or for finals.</p>`:''}
+ <div class="bar">Final votes</div>
+ ${[3,2,1].map(n=>`<div class="vrow"><span class="vn">${n}</span><select data-vote="${n}" aria-label="${n} votes">${opts(v[n]||'')}</select></div>`).join('')}
+ ${hasDup?'<p class="flag">The same player has more than one vote.</p>':''}
+ <div class="row" style="margin-top:10px"><button class="btn org" data-a="usevotes" ${sug.length?'':'disabled'}>Use suggested 3-2-1</button>${dup.length?'<button class="btn" data-a="clearvotes">Clear</button>':''}</div>
+ <div class="bar">Suggested from the figures entered</div>
+ ${missing?`<p class="uanote" style="margin:0 0 10px">Tip: enter batters' runs (and bowlers' runs conceded) for better suggestions — at the moment only wickets, catches and overs count.</p>`:''}
+ ${L.length?`<div class="scroll"><table><thead><tr><th class="c">#</th><th>Player</th><th>Contribution</th><th class="c">Pts</th></tr></thead><tbody>${L.slice(0,8).map((x,ix)=>`<tr${ix<3?' class="vtop"':''}><td class="c">${ix<3?`<span class="vn sm">${3-ix}</span>`:ix+1}</td><td>${esc(x.n)} <span class="small mut">${esc(tshort(m,x.s))}</span></td><td class="small">${esc(x.why)}</td><td class="c num">${x.score}</td></tr>`).join('')}</tbody></table></div>`:'<p class="small mut">Nothing to analyse yet.</p>'}
+ <p class="small mut" style="margin-top:10px">How the suggestion works: 1 point per run (+4 for 30, +10 for 50, +25 for 100, +3 not out on 20+); 20 per wicket, 4 per maiden, +10 for 3 wickets, +25 for 5; economy compared with the innings run rate; 8 per catch or run out, 10 per stumping; +5 for the winning side. Votes are the umpires' decision — use this as a guide only.</p></div></section>`}
 function pgSum(m){return`<section class="pg"><div class="ph"><h2>Match summary</h2><p>This is what prints and what the saved image looks like</p></div><div class="pb">
  <div class="row" style="margin-bottom:12px"><button class="btn pri" data-a="print">Print / Save PDF</button><button class="btn org" data-a="saveimg">Save / share image</button><button class="btn" data-a="copy" data-w="text">Copy as text</button></div>
  <div id="sumbox">${sumHTML(m)}</div></div></section>`}
@@ -779,6 +815,7 @@ function vSheet(){const m=M();if(!m)return vList();fixInns(m);const R=F[m.fmt];
  else if(tab==='info')body=`${pgRecord(m)}${curIdx(m)<seqOf(m).length?`<div class="finbar"><button class="btn pri" style="width:100%" data-a="tab" data-t="inn">${curIdx(m)?'Go to current innings':`Start ${ORD[0]} innings → ${esc(tname(m,m.first))} bat`}</button></div>`:''}`;
  else if(tab==='teams')body=pgTeams(m);
  else if(tab==='rain')body=pgInt(m);
+ else if(tab==='votes')body=pgVotes(m);
  else if(tab==='rules')body=pgGuide(m);
  else if(tab==='share')body=pgShare(m);
  else if(tab==='inn'){const c=curIdx(m);body=c<seqOf(m).length?innView(m,c,false):pgSum(m)}
@@ -798,6 +835,7 @@ document.addEventListener('change',e=>{const t=e.target,m=M();if(t.dataset.pf&&p
  if(t.dataset.p){setPath(m,t.dataset.p,t.value);if(t.dataset.p==='fmt'){fixInns(m)}if(t.dataset.p.startsWith('toss.')&&m.toss.won&&m.toss.el)m.first=m.toss.el==='bat'?m.toss.won:opp(m.toss.won);save();if(t.tagName==='INPUT')setTimeout(syRender,0);else render();return}
  if(t.dataset.team){const s=t.dataset.team,names=t.value.split('\n').map(x=>x.trim()).filter(Boolean);m.pl[s]=names.map((n,i)=>({n,age:m.pl[s][i]?.age||''}));fixInns(m);save();render();return}
  if(t.dataset.fpp){const[s2,k2]=t.dataset.fpp.split('.');m.inn[s2][+k2].fpp=t.value?+t.value:'';save();render();toast(t.value?`Floating powerplay set: ${ovr(+t.value,fppInfo(m,s2,+k2).fl)}`:'Floating powerplay cleared — automatic');return}
+ if(t.dataset.vote){m.votes=m.votes||{};m.votes[t.dataset.vote]=t.value;save();render();return}
  if(t.dataset.age){const[s,i]=t.dataset.age.split('.');m.pl[s][+i].age=t.value;save();render();return}
  if(t.dataset.calc){m.calc=m.calc||{lost:'',when:'1'};m.calc[t.dataset.calc]=t.value;save();render();return}
  if(t.id==='impf'){const r=new FileReader();r.onload=()=>{$('#impt').value=r.result};r.readAsText(t.files[0])}});
@@ -859,6 +897,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
   else if(f&&f.fl&&nx===f.start)toast(`Over ${nx}: floating powerplay — max 2 outside`);
   if(!(n&&L>=n)&&nextB===''){pop={t:'bowl',s:s2,k:k2};renderPop()}
   break}
+ case'usevotes':{const L=perf(m);m.votes={3:L[0]?L[0].s+'.'+L[0].i:'',2:L[1]?L[1].s+'.'+L[1].i:'',1:L[2]?L[2].s+'.'+L[2].i:''};save();render();toast('Suggested votes filled in — change any you disagree with');break}
+ case'clearvotes':m.votes={};save();render();break;
  case'spin':{m.pl[d.s][+d.i].spin=d.v==='1';save();render();break}
  case'uareset':{if(!pop)break;const inn=m.inn[pop.s][pop.k];inn.uareset=inn.uareset||{};inn.uareset[+d.i]=inn.ovs.length;save();renderPop();render();toast(`${m.pl[opp(pop.s)][+d.i].n} can start a new spell (60+ min off field)`);break}
  case'day2':{const inn=m.inn[d.s][+d.k];inn.day2=d.v===''?'':+d.v;save();render();toast(d.v===''?'Day 2 marker cleared':'Day 2 — under-age daily limits reset');break}
@@ -899,7 +939,7 @@ function summary(m){const R=F[m.fmt],L=[`${tname(m,'A')} v ${tname(m,'B')}`,`${m
  for(const s of[m.first,opp(m.first)])m.inn[s].forEach((inn,k)=>{L.push('',`${tname(m,s)} innings ${innNo(m,s,k)}: ${inn.total||'—'}/${wk(m,s,k)} (${oversStr(inn)} ov) ${inn.start?'start '+inn.start:''} ${inn.finish?'finish '+inn.finish:''}`);
   m.pl[s].forEach((p,i)=>{const b=inn.bats[i];if(b.how||b.r||b.outs)L.push(`  ${i+1}. ${p.n} — ${R.unl?(b.outs||0)+' dismissals':b.how}${b.r?' '+b.r:''}${b.ob?' @'+b.ob:''}${b.time?' '+b.time:''}`)});
   const bow=m.pl[opp(s)].map((p,i)=>[p.n,inn.ovs.filter(o=>o.b===i).length]).filter(x=>x[1]);if(bow.length)L.push('  Bowling: '+bow.map(x=>x[0]+' '+x[1]).join(', '))});
- const r=m.result||autoResult(m);if(r)L.push('','Result: '+r);return L.join('\n')}
+ const r=m.result||autoResult(m);if(r)L.push('','Result: '+r);const vl=votesLine(m);if(vl)L.push("Umpires' votes: "+vl);return L.join('\n')}
 document.addEventListener('focusout',()=>setTimeout(()=>{const a=document.activeElement;if(pendRender&&!(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))){pendRender=false;render()}},50));
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&pop){pop=null;renderPop()}});
 document.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('fulls'))fullsOpen=e.target.open},true);

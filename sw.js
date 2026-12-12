@@ -1,7 +1,7 @@
 /* Match Record Sheet — offline support.
    The page itself: network first (so updates show straight away), saved copy when offline.
    Fonts and libraries: saved after first use. Sync calls to Google are never cached. */
-const VERSION = 'mr-v5';
+const VERSION = 'mr-v6';
 const SHELL = ['./vendor/html2canvas.min.js', './', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/favicon-64.png'];
 
 self.addEventListener('install', e => {
