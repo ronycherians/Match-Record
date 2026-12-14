@@ -684,7 +684,9 @@ function scPanel(m){const R=F[m.fmt];
 const BCOL=['#c62828','#1565c0','#2e7d32','#6a1b9a','#ef6c00','#00838f','#ad1457','#4e342e','#283593','#558b2f'];
 const bcol=n=>{let h=0;for(const c of String(n))h=(h*31+c.charCodeAt(0))>>>0;return BCOL[h%BCOL.length]};
 const initials=(m,s)=>tshort(m,s).slice(0,3);
-const badge=(m,s,cls='bdg')=>{const lg=m.logo&&m.logo[s];return lg&&LOGO_RE.test(lg)?`<span class="${cls} haslogo"><img src="${lg}" alt="${esc(tname(m,s))} logo"></span>`:`<span class="${cls}" style="background:${bcol(tname(m,s))}">${esc(initials(m,s))}</span>`};
+const CLUBLOGO={riverside:'icons/clubs/riverside.webp',mowbray:'icons/clubs/mowbray.webp'};
+const clubLogo=(m,s)=>{const n=((s==='A'?m.meta.home:m.meta.away)+' '+tname(m,s)).toLowerCase();for(const k in CLUBLOGO)if(n.includes(k))return CLUBLOGO[k];return''};
+const badge=(m,s,cls='bdg')=>{const lg=m.logo&&m.logo[s],cl=!(lg&&LOGO_RE.test(lg))&&clubLogo(m,s);if(cl)return`<span class="${cls} haslogo"><img src="${cl}" alt="${esc(tname(m,s))} logo"></span>`;return lg&&LOGO_RE.test(lg)?`<span class="${cls} haslogo"><img src="${lg}" alt="${esc(tname(m,s))} logo"></span>`:`<span class="${cls}" style="background:${bcol(tname(m,s))}">${esc(initials(m,s))}</span>`};
 function scoreOf(m,s){return m.inn[s].map((inn,k)=>inn.total!==''?{t:`${inn.total}/${wk(m,s,k)}`,o:oversStr(inn)}:null)}
 function scoreTxt(m,s){const a=scoreOf(m,s).filter(Boolean);return a.length?a.map(x=>x.t).join(' & '):''}
 function hero(m){const R=F[m.fmt],res=m.result||autoResult(m);
@@ -985,7 +987,7 @@ function vList(){const list=Object.values(DB.m).sort((a,b)=>b.updated-a.updated)
   <div class="row"><button class="btn pri" data-a="open" data-id="${esc(m.id)}">Open</button><button class="btn" data-a="del" data-id="${esc(m.id)}">${confirmDel===m.id?'Confirm delete':'Delete'}</button></div></div>`).join('')}</div>`:'<p>No match records yet.</p>'}
  ${syncBox()}
  <div class="row" style="margin-top:14px"><button class="btn" data-a="newm">Blank match record</button><button class="btn" data-a="sample">Load Riverside v Mowbray (5 Dec)</button><button class="btn" data-a="imp">Import match file</button></div>
- <p class="small mut" style="margin-top:12px">App version 16 · 14 Dec 2026 (NTCUSA print design)</p>
+ <p class="small mut" style="margin-top:12px">App version 17 · 14 Dec 2026 (club logos)</p>
  <div id="impbox" hidden style="margin-top:10px"><input type="file" id="impf" accept=".json,application/json"><textarea class="ln" id="impt" placeholder="…or paste a copied match file here"></textarea><button class="btn pri" data-a="impgo">Import</button></div></div></section></div>`}
 function vNew(){return`<section class="pg"><div class="ph"><h2>New match record</h2><p>Import from PlayHQ, or choose a format and fill it in yourself</p></div><div class="pb">${pqPanel('new')}<div class="bar">Or start blank — choose the format</div>
  <div class="fmts">${Object.entries(F).map(([k,f])=>`<button class="${pick===k?'on':''}" data-a="pick" data-k="${k}">${esc(f.name)}</button>`).join('')}</div>
