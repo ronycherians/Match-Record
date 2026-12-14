@@ -132,6 +132,9 @@ details.fulls>.pg{margin-bottom:10px}
 .vn{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--org);color:#2a1a00;font:700 20px "Roboto Condensed",Roboto,Arial,sans-serif;flex:none}.vn.sm{width:26px;height:26px;font-size:14px}
 tr.vtop td{background:light-dark(#fff8ea,#2a2312)}
 .pqt{border:1px solid var(--line);border-radius:8px;padding:10px}
+.sct{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0}.sct label{font-size:12px;color:var(--mut)}.sct input{width:100%}
+.sctb{width:100%;min-width:600px;font-size:13px}.sctb.bw{min-width:0}.sctb td{padding:3px 4px;vertical-align:top}.sctb select{max-width:140px;font-size:13px;padding:4px}.sctb.bw select{max-width:118px}.sctb.bw input{width:2.9em}.sctb input{width:3.6em;text-align:center;padding:4px}.scbad td{background:#fff4e5}
+.scbox{margin-bottom:4px}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px}
 .haslogo{background:#fff!important;overflow:hidden;padding:0}.haslogo img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
 .pql{width:34px;height:34px;border-radius:50%;border:1px solid var(--line)}
@@ -341,10 +344,10 @@ function cleanMatch(o){if(!o||typeof o!=='object'||!o.pl||!o.inn)throw new Error
  if(!/^\d{4}-\d{2}-\d{2}$/.test(meta.date))meta.date='';meta.start=T_(meta.start);meta.hs=meta.hs.slice(0,4);meta.as=meta.as.slice(0,4);
  const side=v=>v==='A'||v==='B'?v:'';const pl={},inn={};
  for(const s of['A','B']){pl[s]=ARR(o.pl[s],30).map(p=>({no:String((p&&p.no)||'').replace(/\D/g,'').slice(0,3),n:S_(p&&p.n,80),age:Object.prototype.hasOwnProperty.call(AGE,p&&p.age)?p.age:'',spin:!!(p&&p.spin)}));
-  inn[s]=ARR(o.inn[s],2).map(x=>{x=x||{};const bf={};if(x.bf&&typeof x.bf==='object')for(const[k,v]of Object.entries(x.bf).slice(0,30))if(/^\d{1,2}$/.test(k))bf[k]={m:S_(v&&v.m,3),r:S_(v&&v.r,4)};
+  inn[s]=ARR(o.inn[s],2).map(x=>{x=x||{};const bf={};if(x.bf&&typeof x.bf==='object')for(const[k,v]of Object.entries(x.bf).slice(0,30))if(/^\d{1,2}$/.test(k))bf[k]={m:S_(v&&v.m,3),r:S_(v&&v.r,4),o:/^\d{1,2}(\.[0-5])?$/.test(String(v&&v.o||''))?String(v.o):''};
    return{ovs:ARR(x.ovs,300).map(v=>({b:Math.min(29,Math.max(0,Math.floor(N_(v&&v.b)))),t:T_(v&&v.t)})),
-    bats:ARR(x.bats,30).map(b=>{b=b||{};return{time:T_(b.time),ob:S_(b.ob,8),how:HOW.includes(b.how)?b.how:'',bw:I_(b.bw),f:I_(b.f),r:S_(b.r,5),outs:S_(b.outs,3)}}),
-    total:S_(x.total,6),wk:S_(x.wk,3),oversTxt:S_(x.oversTxt,6),start:T_(x.start),finish:T_(x.finish),rev:S_(x.rev,4),target:S_(x.target,6),par:S_(x.par,6),time:T_(x.time),fpp:x.fpp?Math.floor(N_(x.fpp)):'',bf,day2:x.day2?Math.max(0,Math.floor(N_(x.day2))):'',uareset:(()=>{const r={};if(x.uareset&&typeof x.uareset==='object')for(const[k2,v]of Object.entries(x.uareset).slice(0,30))if(/^\d{1,2}$/.test(k2))r[k2]=Math.max(0,Math.floor(N_(v)));return r})(),curB:x.curB===''||x.curB==null?'':Math.min(29,Math.max(0,Math.floor(N_(x.curB)))),order:[...new Set(ARR(x.order,30).map(v=>Math.floor(N_(v))).filter(v=>v>=0&&v<30))]}})}
+    bats:ARR(x.bats,30).map(b=>{b=b||{};return{time:T_(b.time),ob:S_(b.ob,8),how:HOW.includes(b.how)?b.how:'',bw:I_(b.bw),f:I_(b.f),r:S_(b.r,5),outs:S_(b.outs,3),bl:S_(b.bl,4)}}),
+    total:S_(x.total,6),wk:S_(x.wk,3),ext:S_(x.ext,4),extTxt:S_(x.extTxt,60),imp:x.imp?1:0,oversTxt:S_(x.oversTxt,6),start:T_(x.start),finish:T_(x.finish),rev:S_(x.rev,4),target:S_(x.target,6),par:S_(x.par,6),time:T_(x.time),fpp:x.fpp?Math.floor(N_(x.fpp)):'',bf,day2:x.day2?Math.max(0,Math.floor(N_(x.day2))):'',uareset:(()=>{const r={};if(x.uareset&&typeof x.uareset==='object')for(const[k2,v]of Object.entries(x.uareset).slice(0,30))if(/^\d{1,2}$/.test(k2))r[k2]=Math.max(0,Math.floor(N_(v)));return r})(),curB:x.curB===''||x.curB==null?'':Math.min(29,Math.max(0,Math.floor(N_(x.curB)))),order:[...new Set(ARR(x.order,30).map(v=>Math.floor(N_(v))).filter(v=>v>=0&&v<30))]}})}
  const m={id,fmt:F[o.fmt]?o.fmt:'od50',created:N_(o.created)||Date.now(),updated:N_(o.updated)||Date.now(),meta,pl,inn,
   toss:{won:side(o.toss&&o.toss.won),el:['bat','bowl'].includes(o.toss&&o.toss.el)?o.toss.el:''},first:side(o.first)||'A',curInn:Math.min(4,Math.max(0,Math.floor(N_(o.curInn)))),
   rain:ARR(o.rain,10).map(r=>{r=r||{};return{stop:T_(r.stop),res:T_(r.res),lost:S_(r.lost,4),at:S_(r.at,6),sc:S_(r.sc,5),wk:S_(r.wk,3)}}),
@@ -512,6 +515,154 @@ function pqPanel(ctx){const p=pq;
  <textarea class="ln" id="pqtext" style="min-height:110px;margin-top:8px" placeholder="…or paste the PlayHQ text here">${esc(pqTxt)}</textarea>
  <div class="row"><button class="btn" data-a="pqread">Read pasted text</button><span class="small" id="pqstat">${esc(pqBusy)}</span></div>${prev}`}
 
+/* ---------- PlayHQ scorecard import (pasted text or screenshots) ---------- */
+let sc=null,scTxt='',scBusy='',scOpen=false,scConfirm=false;
+const scN=t=>String(t||'').replace(/\([^)]*\)/g,' ').toLowerCase().replace(/['’`-]/g,'').replace(/[^a-z]+/g,' ').trim();
+const ovNum=t=>{if(t===''||t==null)return 0;const[a,b]=String(t).split('.');return(+a||0)+(Math.min(5,+b||0))/6};
+function scKeys(m){const K=[];for(const s of['A','B'])m.pl[s].forEach((p,i)=>{const n=scN(p.n);if(!n||/name hidden/.test(n))return;const w=n.split(' '),last=w[w.length-1];
+  const add=(k,q)=>{if(k&&!K.some(x=>x.k===k&&x.s===s&&x.i===i))K.push({k,s,i,q})};add(n,3);
+  if(w.length>1){add(w[0]+' '+last,3);add(w[0][0]+' '+w.slice(1).join(' '),2);add(w[0][0]+' '+last,2);add(last+' '+w[0],2);add(last+' '+w[0][0],2);add(last,1)}});return K}
+function scStart(K,L){let best=[],bl=0;for(const x of K)if(L===x.k||L.startsWith(x.k+' ')){if(x.k.length>bl){bl=x.k.length;best=[x]}else if(x.k.length===bl)best.push(x)}return best}
+function scFind(m,s,text){const n=scN(text).replace(/^(c|b|st|sub)\s+/,'');if(!n||/^sub\b/.test(scN(text)))return'';
+ let bi='',bq=0;m.pl[s].forEach((p,i)=>{const pn=scN(p.n);if(!pn)return;const w=pn.split(' '),last=w[w.length-1],nw=n.split(' ');let q=0;
+  if(n===pn||n===w[0]+' '+last)q=4;else if(n===w[0][0]+' '+last||n===w[0][0]+' '+w.slice(1).join(' ')||n===last+' '+w[0][0])q=3;else if(n===last)q=2;else if(nw[nw.length-1]===last&&nw[0][0]===w[0][0])q=2.5;else if(nw[nw.length-1]===last)q=1;
+  if(q>bq){bq=q;bi=i}else if(q&&q===bq)bi=bi===''?i:bi});return bi===''?'':String(bi)}
+function scHow(r){r=r.trim();let x;const nm=v=>(v||'').replace(/[\d()].*$/,'').replace(/(\s+[a-z]{1,2})+\s*$/,'').replace(/[,;:.\s]+$/,'').trim();
+ if(x=r.match(/^not\s*out\b/i))return{how:'not out',len:x[0].length};
+ if(x=r.match(/^(did not bat|dnb|absent\b[^\d]*)/i))return{how:'did not bat',len:x[0].length};
+ if(x=r.match(/^(retired|rtd)\s*(hurt|ill)\b/i))return{how:'retired hurt',len:x[0].length};
+ if(x=r.match(/^(retired|rtd)\s*not\s*out\b/i))return{how:'retired not out',len:x[0].length};
+ if(x=r.match(/^(retired|rtd)(\s*out)?\b/i))return{how:'retired out',len:x[0].length};
+ if(x=r.match(/^run\s*out\s*(\(([^)]*)\)|[^\d]*)/i))return{how:'run out',f:nm(x[2]||x[1]),len:x[0].length};
+ if(x=r.match(/^[il1]bw\s*(b\s+)?([^\d]*)/i))return{how:'lbw',bw:nm(x[2]),len:x[0].length};
+ if(x=r.match(/^st\s+(.+?)\s+b\s+([^\d]*)/i))return{how:'stumped',f:nm(x[1]),bw:nm(x[2]),len:x[0].length};
+ if(x=r.match(/^c\s*(&|and)\s*b\s+([^\d]*)/i))return{how:'caught',f:nm(x[2]),bw:nm(x[2]),len:x[0].length};
+ if(x=r.match(/^c\s+(.+?)\s+b\s+([^\d]*)/i))return{how:'caught',f:nm(x[1]),bw:nm(x[2]),len:x[0].length};
+ if(x=r.match(/^(hit\s*wicket|hw)\s*(b\s+)?([^\d]*)/i))return{how:'hit wicket',bw:nm(x[3]),len:x[0].length};
+ if(x=r.match(/^b\s+([^\d]+)/i))return{how:'bowled',bw:nm(x[1]),len:x[0].length};
+ if(x=r.match(/^obstruct\w*(\s+the\s+field)?/i))return{how:'obstructing the field',len:x[0].length};
+ if(x=r.match(/^(handled the ball|hit the ball twice)/i))return{how:'hit the ball twice',len:x[0].length};
+ if(x=r.match(/^timed\s*out/i))return{how:'timed out',len:x[0].length};
+ return null}
+const scNums=t=>(String(t).match(/\d+(?:\.\d+)?/g)||[]);
+function scTotal(t){t=' '+t.replace(/\b(rr|run rate|rpo)\b\s*:?\s*[\d.]+/ig,' ')+' ';const o={runs:'',wk:'',ov:'',allout:/all\s*out/i.test(t)};let x;
+ if(x=t.match(/(\d{1,3}(?:\.\d)?)\s*(?:ov(?:ers?|s)?)\b/i)||t.match(/\bov(?:ers?|s)?\s*:?\s*(\d{1,3}(?:\.\d)?)/i)){o.ov=x[1];t=t.replace(x[0],' ')}
+ if(x=t.match(/(\d{1,2})\s*(?:wkts?|wickets?)\b/i)||t.match(/\b(?:wkts?|wickets?)\s*:?\s*(\d{1,2})/i)){o.wk=x[1];t=t.replace(x[0],' ')}
+ if(x=t.match(/(\d{1,3})\s*(?:\/|-|for)\s*(\d{1,3})/i)){const a=+x[1],b=+x[2];if(a<=10&&b>10){o.wk=o.wk||String(a);o.runs=String(b)}else if(b<=10&&a>10){o.runs=String(a);o.wk=o.wk||String(b)}else{o.wk=o.wk||String(a);o.runs=String(b)}t=t.replace(x[0],' ')}
+ if(o.runs===''){const n=t.match(/\d{1,3}/);if(n)o.runs=n[0]}return o}
+function scExtras(t){const lab=[...t.matchAll(/\b(lb|nb|wd|pen|b|w|p)\s*(\d{1,3})\b/gi)].map(x=>[x[1].toLowerCase(),+x[2]]),lab2=[...t.matchAll(/\b(\d{1,3})\s*(lb|nb|wd|pen|b|w|p)\b/gi)].map(x=>[x[2].toLowerCase(),+x[1]]);
+ const L=lab.length?lab:lab2,inside=(t.match(/\(([^)]*)\)/)||[])[1]||'';
+ let rest=t.replace(/\([^)]*\)/g,' ');for(const re of[/\b(lb|nb|wd|pen|b|w|p)\s*\d{1,3}\b/gi,/\b\d{1,3}\s*(lb|nb|wd|pen|b|w|p)\b/gi])rest=rest.replace(re,' ');
+ const n=rest.match(/\d{1,3}/);const ext=n?n[0]:L.length?String(L.reduce((a,x)=>a+x[1],0)):'';
+ return{ext,txt:(L.length?L.map(x=>x[0]+' '+x[1]).join(', '):inside.trim()).slice(0,60)}}
+function scFow(t){const out=[];for(const x of t.matchAll(/(\d{1,2})\s*[-\/]\s*(\d{1,3})\s*\(?\s*([A-Za-z][A-Za-z .'’-]*[A-Za-z])\s*\)?\s*,?\s*(?:(\d{1,3}(?:\.\d)?)\s*(?:ov\w*)?)?\s*\)?/g))out.push({n:+x[1],sc:+x[2],nm:x[3].replace(/\s+ov\w*$/i,''),ov:x[4]||''});return out}
+function scClean(l){return l.replace(/(^|\s)[¢©€]\s*(?=&|[A-Za-z])/g,'$1c ').replace(/\b1b\s*(\d)/g,'lb $1').replace(/\t/g,' ').replace(/\((?:c|wk|vc|capt)(?:\s*(?:&|and)\s*(?:c|wk))?\)/gi,' ').replace(/[†‡*✝#•|]/g,' ').replace(/\s+/g,' ').trim()}
+function scParse(m,txt){const K=scKeys(m),R=F[m.fmt],recs=[];let r=null,mode='';
+ for(const l0 of txt.split(/\r?\n/).map(scClean).filter(Boolean)){const l=l0.replace(/^\d{1,2}[.)]?\s+(?=[A-Za-z])/,'');let kw=null,rest=l;
+  if(/^(batter|batters|batting|batsman|batsmen)\b/i.test(l)||/\bR\s+B\s+4s\b/i.test(l))kw='bat';
+  else if(/^(bowler|bowlers|bowling)\b/i.test(l)||/\bO\s+M\s+R\s+W\b/.test(l))kw='bowl';
+  else if(/^extras?\b/i.test(l)){kw='extras';rest=l.replace(/^extras?\s*:?\s*/i,'')}
+  else if(/^total\b/i.test(l)){kw='total';rest=l.replace(/^total\s*:?\s*/i,'')}
+  else if(/^(did not bat|yet to bat|dnb)\b/i.test(l)){kw='dnb';rest=l.replace(/^(did not bat|yet to bat|dnb)\s*:?\s*/i,'')}
+  else if(/^(fall of wickets?|fow)\b/i.test(l)){kw='fow';rest=l.replace(/^(fall of wickets?|fow)\s*:?\s*/i,'')}
+  else if(/^(partnerships?|wagon|manhattan|worm|commentary|match info|teams|show more|players? of the match)\b/i.test(l))kw='stop';
+  if(kw==='bat'||kw==='bowl'){mode=kw;r=null;continue}if(kw==='stop'){r=null;continue}
+  if(kw){r={t:kw,lines:[rest],mode};recs.push(r);continue}
+  const recHow=x=>x&&x.t==='pl'&&x.lines.some((li,j)=>scHow(li));
+  if(r&&r.t==='pl'&&!recHow(r)&&scHow(l)){r.lines.push(l);continue}
+  let c=scStart(K,scN(l));
+  if(c.length&&mode==='bat'&&r&&r.t==='pl'&&!recHow(r)&&r.c.length&&c.every(x=>x.s!==r.c[0].s)&&/^[A-Za-z'’.-]+(\s+[A-Za-z'’.-]+)*\s+b\s+[A-Z]/.test(l)){r.lines.push('c '+l);continue}
+  if(!c.length&&mode&&!scHow(l)){const L2=scN(l).split(' ').slice(1).join(' ');const c2=scStart(K.filter(x=>x.q===1),L2);if(c2.length&&/^\S+\s+\S+/.test(l)){c=c2.map(x=>({...x,k:'x '+x.k}))}}
+  if(c.length){let w=c[0].k.split(' ').length,rs=l,taken=[];for(let j=0;j<w;j++){const y=rs.match(/^[^A-Za-z]*([A-Za-z'’`-]+)/);if(!y)break;taken.push(y[1]);rs=rs.slice(y[0].length)}rs=rs.replace(/^[\s,.:;-]+/,'');
+   if(r&&(r.t==='dnb'||r.t==='fow')&&!rs.replace(/[,\s]/g,'')){r.lines.push(l);continue}
+   r={t:'pl',c,nm:taken.join(' '),lines:[rs],mode};recs.push(r);continue}
+  const u=l.match(/^([A-Z][A-Za-z'’.-]+(?:\s+[A-Z][A-Za-z'’.-]+){0,3})\s+(.*)$/);
+  if(u&&!(r&&(r.t==='dnb'||r.t==='fow'))&&(scHow(u[2])&&(mode!=='bowl')||(mode==='bowl'&&scNums(u[2]).length>=4))){r={t:'pl',c:[],nm:u[1],lines:[u[2]],mode};recs.push(r);continue}
+  if(r&&r.lines.length<(r.t==='dnb'||r.t==='fow'?14:4))r.lines.push(l)}
+ const inns=[];let cur=null,skipped=0;
+ const getInn=(s,fresh)=>{let it=[...inns].reverse().find(x=>x.s===s);if(it&&(!fresh||!it.closed||R.inns===1))return it;const k=inns.filter(x=>x.s===s).length;if(k>=R.inns)return it;it={s,k,rows:[],bowl:[],total:'',wk:'',ov:'',ext:'',extTxt:'',fow:[],closed:false};inns.push(it);return it};
+ for(const x of recs){
+  if(x.t==='pl'){let how=null,nums=[];x.lines.forEach((li,j)=>{const h=how?null:scHow(li);if(h){how=h;nums.push(...scNums(li.slice(h.len)))}else nums.push(...scNums(li))});
+   const pick=want=>(x.c.find(c=>c.s===want)||x.c[0]);
+   if(how||(x.mode==='bat'&&nums.length&&nums.length<4)){const want=cur?cur.s:null,p=x.c.length?pick(want):null,s=p?p.s:want;if(!s){skipped++;continue}
+    if(!cur||cur.s!==s||cur.closed){cur=getInn(s,true)}if(!cur){skipped++;continue}
+    const i=p?String(p.i):'';if(i!==''&&cur.rows.some(y=>y.i===i)){const y=cur.rows.find(y=>y.i===i);if(y.r===''&&nums[0])y.r=nums[0];continue}
+    cur.rows.push({nm:x.nm,i,how:how?how.how:'',bwN:how?.bw||'',fN:how?.f||'',bw:'',f:'',r:how?.how==='did not bat'?'':(nums[0]||''),bl:how?.how==='did not bat'?'':(nums[1]&&!/\./.test(nums[1])?nums[1]:''),ob:''})}
+   else if(nums.length>=4&&x.mode!=='bat'||nums.length>=4&&/\./.test(nums[0])){const want=cur?opp(cur.s):null,p=x.c.length?pick(want):null,b=p?p.s:want;if(!b){skipped++;continue}
+    const it=cur&&cur.s===opp(b)?cur:getInn(opp(b),false);if(!it){skipped++;continue}const i=p?String(p.i):'';
+    if(i!==''&&it.bowl.some(y=>y.i===i))continue;it.bowl.push({nm:x.nm,i,o:nums[0],md:nums[1],r:nums[2],w:nums[3]})}}
+  else if(cur){const t=x.lines.join(' ');
+   if(x.t==='total'){const o=scTotal(t);cur.total=o.runs;cur.wk=o.allout&&!o.wk?'10':o.wk;cur.ov=o.ov;cur.closed=true}
+   else if(x.t==='extras'){const e=scExtras(t);cur.ext=e.ext;cur.extTxt=e.txt}
+   else if(x.t==='fow')cur.fow=scFow(t)}}
+ for(const it of inns)scResolve(m,it);
+ return{inns,skipped,first:inns.length?inns[0].s:m.first}}
+function scResolve(m,it){const s=it.s,b=opp(s);
+ for(const r of it.rows){if(r.i!=='new'&&r.i!=='-1')r.i=scFind(m,s,r.nm);
+  r.bw=r.bwN?scFind(m,b,r.bwN):'';r.f=r.fN?scFind(m,b,r.fN):''}
+ for(const r of it.bowl){if(r.i!=='new'&&r.i!=='-1'){const f=scFind(m,b,r.nm);r.i=f}}
+ for(const f of it.fow){const i=scFind(m,s,f.nm);const row=it.rows.find(r=>r.i===i&&i!=='');if(row&&f.ov)row.ob=f.ov}}
+function scChecks(m,it){const W=[],s=it.s,b=opp(s);
+ const miss=it.rows.filter(r=>r.i==='').map(r=>r.nm),bmiss=it.bowl.filter(r=>r.i==='').map(r=>r.nm);
+ if(miss.length)W.push(`Choose the batter for: ${miss.join(', ')}`);if(bmiss.length)W.push(`Choose the bowler for: ${bmiss.join(', ')}`);
+ const ids=it.rows.map(r=>r.i).filter(i=>/^\d+$/.test(i));if(new Set(ids).size!==ids.length)W.push('The same batter is listed twice.');
+ const bids=it.bowl.map(r=>r.i).filter(i=>/^\d+$/.test(i));if(new Set(bids).size!==bids.length)W.push('The same bowler is listed twice.');
+ const runs=it.rows.reduce((a,r)=>a+(+r.r||0),0);if(it.total!==''&&it.ext!==''&&runs+(+it.ext)!==+it.total)W.push(`Batters' runs ${runs} + extras ${it.ext} = ${runs+(+it.ext)}, but the total is ${it.total}.`);
+ const outs=it.rows.filter(r=>OUTISH(r.how)).length;if(it.wk!==''&&+it.wk!==outs&&!(F[m.fmt].unl))W.push(`Total says ${it.wk} wickets, but ${outs} batter${outs===1?' is':'s are'} out.`);
+ for(const r of it.bowl){if(!/^\d+$/.test(r.i)||r.w==='')continue;const n=it.rows.filter(x=>CREDIT.includes(x.how)&&x.bw===r.i).length;if(n!==+r.w)W.push(`${m.pl[b][+r.i].n}: scorecard shows ${r.w} wicket${+r.w===1?'':'s'}, the dismissals give ${n}.`)}
+ const any=m.inn[s][it.k]&&(m.inn[s][it.k].total!==''||m.inn[s][it.k].ovs.length||m.inn[s][it.k].bats.some(x=>x.how||x.r!==''));if(any)W.push('This replaces what is already entered for this innings.');
+ return W}
+function scSeq(it){const left=it.bowl.filter(r=>/^\d+$/.test(r.i)).map(r=>({b:+r.i,n:Math.ceil(ovNum(r.o)-1e-9)}));const out=[];let prev=-1;
+ while(left.some(x=>x.n>0)){const tot=left.reduce((a,x)=>a+x.n,0),must=left.find(x=>x.n>0&&x.b!==prev&&x.n>tot-x.n);const c=must||left.find(x=>x.n>0&&x.b!==prev)||left.find(x=>x.n>0);out.push({b:c.b,t:''});c.n--;prev=c.b}return out}
+function scApply(m){const R=F[m.fmt];const before=['A','B'].some(s=>m.inn[s].some(i=>i.total!==''||i.ovs.length||i.bats.some(b=>b.how||b.r!=='')));
+ const addP=(s,n)=>{m.pl[s].push({n:n||'Player',age:'',spin:false,no:''});fixInns(m);return String(m.pl[s].length-1)};
+ for(const it of sc.inns){if(!/^[AB]$/.test(it.s))continue;const s=it.s,b=opp(s);for(const r of it.rows)if(r.i==='new')r.i=addP(s,r.nm);for(const r of it.bowl)if(r.i==='new')r.i=addP(b,r.nm)}
+ if(!before&&sc.first)m.first=sc.first;
+ const q=seqOf(m);let maxIdx=-1;
+ for(const it of sc.inns){const s=it.s,b=opp(s),k=+it.k;if(!/^[AB]$/.test(s)||!m.inn[s][k])continue;const inn=m.inn[s][k];
+  inn.bats=m.pl[s].map(()=>({time:'',ob:'',how:'',bw:'',f:'',r:'',outs:'',bl:''}));inn.order=[];
+  for(const r of it.rows){if(!/^\d+$/.test(r.i))continue;const i=+r.i;inn.bats[i]={time:'',ob:String(r.ob||'').slice(0,8),how:HOW.includes(r.how)?r.how:'',bw:/^\d+$/.test(r.bw)?r.bw:'',f:/^\d+$/.test(r.f)?r.f:'',r:String(r.r||'').slice(0,5),outs:'',bl:String(r.bl||'').slice(0,4)};if(r.how!=='did not bat'&&!inn.order.includes(i))inn.order.push(i)}
+  inn.bf={};m.pl[b].forEach((_,i)=>{inn.bf[i]={m:'',r:''}});for(const r of it.bowl){if(!/^\d+$/.test(r.i))continue;const o=String(r.o||'');inn.bf[+r.i]={m:String(r.md||'').slice(0,3),r:String(r.r||'').slice(0,4),o:/\.[1-5]$/.test(o)?o.slice(0,5):''}}
+  inn.ovs=scSeq(it);inn.curB='';inn.uareset={};inn.total=String(it.total||'');inn.wk=it.wk!==''&&+it.wk!==inn.bats.filter(x=>OUTISH(x.how)).length?String(it.wk):'';inn.oversTxt=String(it.ov||'');inn.ext=String(it.ext||'');inn.extTxt=String(it.extTxt||'');inn.imp=1;
+  const ix=q.findIndex(x=>x.s===s&&x.k===k);if(ix>maxIdx&&inn.total!=='')maxIdx=ix}
+ if(maxIdx>=0)m.curInn=Math.max(curIdx(m),maxIdx+1);
+ fixInns(m);sc=null;scTxt='';scConfirm=false;scOpen=false;save();tab='sum';render();toast('Scorecard imported — check the summary')}
+async function ocrScore(files){pqStatus('');scStat('Loading text reader (first time takes a few seconds)…');
+ try{await loadTess()}catch(e){scStat('');toast('Could not load the text reader — check your internet, or paste the text instead');return}
+ const w=await Tesseract.createWorker('eng',1,{workerPath:new URL('vendor/tesseract/worker.min.js',location.href).href,corePath:new URL('vendor/tesseract/core',location.href).href,langPath:new URL('vendor/tesseract/lang',location.href).href,
+  logger:x=>{if(x.status==='recognizing text')scStat(`Reading ${n}/${files.length}… ${Math.round(x.progress*100)}%`)}});let n=0;
+ try{const m=M();for(const f0 of files){n++;let f=f0;try{const bm=await createImageBitmap(f0),z=Math.min(3,Math.max(1,1500/bm.width));const cv=document.createElement('canvas');cv.width=Math.round(bm.width*z);cv.height=Math.round(bm.height*z);const g=cv.getContext('2d');g.filter='grayscale(1)';g.imageSmoothingQuality='high';g.drawImage(bm,0,0,cv.width,cv.height);f=cv}catch(e){}
+   await w.setParameters({tessedit_pageseg_mode:'6',preserve_interword_spaces:'1'});let t=(await w.recognize(f)).data.text;
+   const rows=x=>scParse(m,x).inns.reduce((a,i)=>a+i.rows.length+i.bowl.length,0);
+   if(rows(t)<3){await w.setParameters({tessedit_pageseg_mode:'4'});const t2=(await w.recognize(f)).data.text;if(rows(t2)>rows(t))t=t2}
+   scTxt=(scTxt?scTxt.replace(/\s*$/,'\n'):'')+t}
+  sc=scParse(m,scTxt);scOpen=true;scStat('');render();toast(sc.inns.length?'Read — check the scorecard below':'No scorecard rows found — check the text');}
+ catch(e){scStat('');toast('Could not read that image')}finally{await w.terminate()}}
+function scStat(t){scBusy=t;const e=document.getElementById('scstat');if(e)e.textContent=t}
+function scPanel(m){const R=F[m.fmt];
+ const pOpt=(s,v,nm)=>`<option value="">— choose —</option>${m.pl[s].map((p,i)=>`<option value="${i}" ${String(v)===String(i)?'selected':''}>${esc(p.n)}</option>`).join('')}${nm?`<option value="new" ${v==='new'?'selected':''}>+ add “${esc(nm)}” to the team</option>`:''}<option value="-1" ${v==='-1'?'selected':''}>leave out</option>`;
+ const fOpt=(s,v)=>`<option value="">—</option>${m.pl[s].map((p,i)=>`<option value="${i}" ${String(v)===String(i)?'selected':''}>${esc(p.n)}</option>`).join('')}`;
+ const hOpt=v=>HOW.map(h=>`<option value="${h}" ${h===v?'selected':''}>${h||'—'}</option>`).join('');
+ const prev=!sc?'':!sc.inns.length?`<p class="flag">No batting or bowling rows found. Check that the teams are entered (Teams tab) and the text includes the scorecard tables.</p>`:`
+ <div class="bar">Check and fix before applying</div>
+ ${['A','B'].some(s=>m.inn[s].some(i=>i.total!==''||i.ovs.length||i.bats.some(b=>b.how||b.r!=='')))?'':`<div class="kv small"><b>Batted first</b><select class="ln" data-sc="first">${['A','B'].map(s=>`<option value="${s}" ${sc.first===s?'selected':''}>${esc(tname(m,s))}</option>`).join('')}</select></div>`}
+ ${sc.inns.map((it,j)=>{const s=it.s,b=opp(s),W=scChecks(m,it),P=`inns.${j}`;
+  return`<div class="pqt" style="margin-top:12px"><div class="row" style="justify-content:space-between"><b>${esc(tname(m,s))} batting${R.inns>1?' · innings '+(+it.k+1):''}</b><span class="row" style="gap:6px"><select class="sm-sel" data-scx="${j}.s" aria-label="Batting team">${['A','B'].map(x=>`<option value="${x}" ${x===s?'selected':''}>${esc(tshort(m,x))} batting</option>`).join('')}</select>${R.inns>1?`<select class="sm-sel" data-scx="${j}.k" aria-label="Innings">${[0,1].map(x=>`<option value="${x}" ${+it.k===x?'selected':''}>Innings ${x+1}</option>`).join('')}</select>`:''}<button class="lnk" data-a="scdrop" data-j="${j}">remove</button></span></div>
+  <div class="sct">${[['Total','total'],['Wickets','wk'],['Overs','ov'],['Extras','ext']].map(([a,f])=>`<label>${a}<input class="ln" data-sc="${P}.${f}" value="${esc(it[f])}" inputmode="decimal"></label>`).join('')}</div>
+  <div class="scroll"><table class="sctb"><thead><tr><th>Batter</th><th>How out</th><th class="c">R</th><th class="c">B</th><th>Bowler</th><th>Fielder</th><th class="c">Over</th></tr></thead><tbody>
+  ${it.rows.map((r,i)=>`<tr${r.i===''?' class="scbad"':''}><td><select data-sc="${P}.rows.${i}.i" aria-label="Batter">${pOpt(s,r.i,r.nm)}</select>${r.i===''||r.i==='new'?`<div class="small mut">${esc(r.nm)}</div>`:''}</td><td><select data-sc="${P}.rows.${i}.how" aria-label="How out">${hOpt(r.how)}</select></td>
+   <td><input data-sc="${P}.rows.${i}.r" value="${esc(r.r)}" inputmode="numeric" aria-label="Runs"></td><td><input data-sc="${P}.rows.${i}.bl" value="${esc(r.bl)}" inputmode="numeric" aria-label="Balls"></td>
+   <td><select data-sc="${P}.rows.${i}.bw" aria-label="Bowler">${fOpt(b,r.bw)}</select>${r.bwN&&r.bw===''?`<div class="small mut">${esc(r.bwN)}</div>`:''}</td><td><select data-sc="${P}.rows.${i}.f" aria-label="Fielder">${fOpt(b,r.f)}</select>${r.fN&&r.f===''?`<div class="small mut">${esc(r.fN)}</div>`:''}</td><td><input data-sc="${P}.rows.${i}.ob" value="${esc(r.ob)}" inputmode="decimal" aria-label="Over out"></td></tr>`).join('')||'<tr><td colspan="7" class="small mut">No batters found</td></tr>'}</tbody></table></div>
+  <div class="scroll"><table class="sctb bw" style="margin-top:8px"><thead><tr><th>Bowler (${esc(tshort(m,b))})</th><th class="c">O</th><th class="c">M</th><th class="c">R</th><th class="c">W</th></tr></thead><tbody>
+  ${it.bowl.map((r,i)=>`<tr${r.i===''?' class="scbad"':''}><td><select data-sc="${P}.bowl.${i}.i" aria-label="Bowler">${pOpt(b,r.i,r.nm)}</select>${r.i===''||r.i==='new'?`<div class="small mut">${esc(r.nm)}</div>`:''}</td>${['o','md','r','w'].map(f=>`<td><input data-sc="${P}.bowl.${i}.${f}" value="${esc(r[f])}" inputmode="decimal"></td>`).join('')}</tr>`).join('')||'<tr><td colspan="5" class="small mut">No bowlers found — add a screenshot of the bowling table</td></tr>'}</tbody></table></div>
+  ${W.map(w=>`<p class="flag" style="margin:6px 0 0">${esc(w)}</p>`).join('')}</div>`}).join('')}
+ <p class="small mut">Wickets for each bowler come from the dismissals. Over-by-over order isn't on the scorecard, so the over boxes are filled in a likely order.</p>
+ <div class="row" style="margin-top:10px"><button class="btn ${scConfirm?'org':'pri'}" data-a="scapply">${scConfirm?'Tap again to replace the entered scores':'Apply to this match'}</button><button class="btn" data-a="scclear">Clear</button></div>`;
+ return`<details class="fulls noprint scbox" ${scOpen||sc||scTxt||scBusy?'open':''}><summary>Import scorecard from PlayHQ <span class="small mut">· copied page text or screenshots</span></summary><div class="pb">
+ <p class="small" style="margin:0 0 8px">Open the game on PlayHQ or play.cricket.com.au → <b>Scorecard</b>. Either select all and copy the page, or take screenshots of the batting and bowling tables (two or three are fine for a long innings). Then paste them here. Both innings can go in together.</p>
+ <div class="row"><button class="btn pri" data-a="scpaste">Paste screenshot or text</button><label class="btn" style="display:inline-flex;align-items:center">Choose screenshots<input type="file" id="scfile" accept="image/*" multiple hidden></label></div>
+ <textarea class="ln" id="sctext" style="min-height:110px;margin-top:8px" placeholder="…or paste the scorecard text here">${esc(scTxt)}</textarea>
+ <div class="row"><button class="btn" data-a="scread">Read text</button><span class="small" id="scstat">${esc(scBusy)}</span></div>${prev}</div></details>`}
 /* ---------- Match centre: header card, tabs, summary ---------- */
 const BCOL=['#c62828','#1565c0','#2e7d32','#6a1b9a','#ef6c00','#00838f','#ad1457','#4e342e','#283593','#558b2f'];
 const bcol=n=>{let h=0;for(const c of String(n))h=(h*31+c.charCodeAt(0))>>>0;return BCOL[h%BCOL.length]};
@@ -536,7 +687,7 @@ function tabs(m){const q=seqOf(m),c=curIdx(m),t=[['info','Match info'],['teams',
  if(tab.startsWith('past-'))t.splice(2,0,[tab,`${ORD[+tab.slice(5)]} inns (done)`]);return t}
 function defaultTab(m){const q=seqOf(m),c=curIdx(m);if(c>=q.length)return'sum';const started=['A','B'].some(s=>m.inn[s].some(i=>i.ovs.length||i.total!==''||i.bats.some(b=>b.how||b.r!=='')));return started||m.toss.won?'inn':'info'}
 let bowlSel=null,fullsOpen=false;
-function uaStat(m,s,k,i){const R=F[m.fmt],p=m.pl[opp(s)]?.[i];if(!R.age||!p||!AGE[p.age])return null;
+function uaStat(m,s,k,i){const R=F[m.fmt],p=m.pl[opp(s)]?.[i];if(!R.age||!p||!AGE[p.age]||m.inn[s][k].imp)return null;
  const tag=p.age;if(p.spin)return{tag,spin:true};
  const sMax=AGE[p.age][0],dayMax=R.inns===2?AGE2[p.age]:AGE[p.age][1];
  const inn=m.inn[s][k],L=inn.ovs.length,rs=+(inn.uareset&&inn.uareset[i])||0,ds=R.inns===2?(+inn.day2||0):0;
@@ -562,7 +713,7 @@ function uaEditor(m){const R=F[m.fmt];
  <p class="small mut">Break between spells = the same number of overs from the same end (e.g. U17 bowls 6 overs ending over 21 → can bowl again from over 34). Coming back early continues the same spell. Penalty: ${esc(uaPen(m))}</p>`}
 function bowlerOK(m,s,k,i){const inn=m.inn[s][k],L=inn.ovs.length,last=inn.ovs[L-1],q=quota(m,maxOv(m,s,k)||0),n=inn.ovs.filter(o=>o.b===i).length;
  if(last&&last.b===i)return'bowled the last over';if(n>=q.max)return`reached ${q.max} overs`;const ua=uaStat(m,s,k,i);if(ua&&!ua.spin&&!ua.can)return ua.reason;return''}
-function bfig(m,s,k,i){const inn=m.inn[s][k],o=inn.ovs.filter(x=>x.b===i).length,f=inn.bf?.[i]||{};return`${o}-${f.m||0}-${f.r||'–'}-${wkOf(m,s,k,i)}`}
+function bfig(m,s,k,i){const inn=m.inn[s][k],f=inn.bf?.[i]||{},o=f.o||inn.ovs.filter(x=>x.b===i).length;return`${o}-${f.m||0}-${f.r||'–'}-${wkOf(m,s,k,i)}`}
 function setupCard(m,s,k){const inn=m.inn[s][k],ord=innOrder(m,s,k),b=opp(s),needBat=ord.length<2,needBowl=inn.curB===''||inn.curB==null;
  const okBat=!needBat||openSel.length===2,okBowl=!needBowl||bowlSel!=null;
  return`<section class="pg"><div class="ph"><h2>Start the innings</h2><p>Pick who opens. Everyone else appears only when they're needed.</p></div><div class="pb">
@@ -623,16 +774,17 @@ function sumHTML(m){const R=F[m.fmt],res=m.result||autoResult(m);
  const tr=s=>{const sc=scoreOf(m,s).filter(Boolean);return`<div class="s-t">${badge(m,s,'s-b')}<div class="s-n">${esc(tname(m,s))}</div><div class="s-s">${sc.length?sc.map(x=>esc(x.t)+`<small> (${esc(x.o)} ov)</small>`).join(' &amp; '):'<small>yet to bat</small>'}</div></div>`};
  let inns='';
  for(let k=0;k<R.inns;k++)for(const s of[m.first,opp(m.first)]){const inn=m.inn[s][k];const any=inn.total!==''||inn.bats.some(b=>b.how||b.r!=='')||inn.ovs.length;if(!any)continue;
-  const bat=[],dnb=[],ord=innOrder(m,s,k),idx=ord.length?[...ord,...m.pl[s].map((_,i)=>i).filter(i=>!ord.includes(i))]:m.pl[s].map((_,i)=>i);idx.forEach(i=>{const p=m.pl[s][i],b=inn.bats[i];if(ord.length&&!ord.includes(i)&&!b.how&&b.r===''&&b.outs===''){dnb.push(p.n);return}const no=b.how==='not out'||b.how==='retired not out'||(!b.how&&(b.r!==''||ord.includes(i)));
+  const hasB=inn.bats.some(b=>b.bl),bat=[],dnb=[],ord=innOrder(m,s,k),idx=ord.length?[...ord,...m.pl[s].map((_,i)=>i).filter(i=>!ord.includes(i))]:m.pl[s].map((_,i)=>i);idx.forEach(i=>{const p=m.pl[s][i],b=inn.bats[i];if(ord.length&&!ord.includes(i)&&!b.how&&b.r===''&&b.outs===''){dnb.push(p.n);return}const no=b.how==='not out'||b.how==='retired not out'||(!b.how&&(b.r!==''||ord.includes(i)));
    if(R.unl){if(b.outs!==''||b.r!=='')bat.push(`<tr><td>${esc(p.n)}</td><td class="s-d">${+b.outs?`out ${b.outs}×`:'not out'}</td><td class="n"><b>${esc(b.r)}</b></td></tr>`);else dnb.push(p.n);return}
    if(!b.how&&b.r===''&&!ord.includes(i)){dnb.push(p.n);return}if(b.how==='did not bat'){dnb.push(p.n);return}
    const extra=[b.time,b.ob?b.ob+' ov':''].filter(Boolean).join(' · ');
-   bat.push(`<tr><td>${JN(p)}${esc(p.n)}${no?' <b>*</b>':''}</td><td class="s-d">${no?'not out':dtext(m,s,b)}${extra&&!no?`<span>${esc(extra)}</span>`:''}</td><td class="n"><b>${esc(b.r)}</b></td></tr>`)});
-  const bowl=m.pl[opp(s)].map((p,i)=>{const o=inn.ovs.filter(x=>x.b===i).length,f=inn.bf?.[i]||{},w=wkOf(m,s,k,i);if(!o&&!w)return'';
-   return`<tr><td>${JN(p)}${esc(p.n)}${R.age&&AGE[p.age]&&!p.spin?` <small style="color:#8a94a3">(${esc(p.age)})</small>`:''}</td><td class="n">${o}</td><td class="n">${esc(f.m||'–')}</td><td class="n">${esc(f.r||'–')}</td><td class="n"><b>${w}</b></td><td class="n">${f.r!==''&&f.r!=null&&o?(+f.r/o).toFixed(2):'–'}</td></tr>`}).join('');
+   bat.push(`<tr><td>${JN(p)}${esc(p.n)}${no?' <b>*</b>':''}</td><td class="s-d">${no?'not out':dtext(m,s,b)}${extra&&!no?`<span>${esc(extra)}</span>`:''}</td><td class="n"><b>${esc(b.r)}</b></td>${hasB?`<td class="n">${esc(b.bl||'')}</td>`:''}</tr>`)});
+  const bowl=m.pl[opp(s)].map((p,i)=>i).sort((a,b)=>{const fa=inn.ovs.findIndex(o=>o.b===a),fb=inn.ovs.findIndex(o=>o.b===b);return(fa<0?999:fa)-(fb<0?999:fb)||a-b}).map(i=>{const p=m.pl[opp(s)][i],f=inn.bf?.[i]||{},o0=inn.ovs.filter(x=>x.b===i).length,o=f.o?ovNum(f.o):o0,w=wkOf(m,s,k,i);if(!o&&!w)return'';
+   return`<tr><td>${JN(p)}${esc(p.n)}${R.age&&AGE[p.age]&&!p.spin?` <small style="color:#8a94a3">(${esc(p.age)})</small>`:''}</td><td class="n">${esc(f.o||o0)}</td><td class="n">${esc(f.m||'–')}</td><td class="n">${esc(f.r||'–')}</td><td class="n"><b>${w}</b></td><td class="n">${f.r!==''&&f.r!=null&&o?(+f.r/o).toFixed(2):'–'}</td></tr>`}).join('');
   const fow=inn.bats.map((b,i)=>({b,i})).filter(x=>OUTISH(x.b.how)).sort((x,y)=>(parseFloat(x.b.ob)||99999)-(parseFloat(y.b.ob)||99999)||(x.b.time>y.b.time?1:-1)).map((x,n)=>`${n+1}. ${esc(m.pl[s][x.i].n)}${x.b.ob?' ('+esc(x.b.ob)+' ov)':''}`).join(', ');
   inns+=`<div class="s-inn"><div class="s-ih"><span>${esc(tname(m,s))} innings${R.inns>1?' '+(k+1):''}</span><span>${inn.total!==''?esc(inn.total)+'/'+wk(m,s,k)+` <small>(${esc(oversStr(inn))} ov)</small>`:''}</span></div>
-  <table class="s-tb"><thead><tr><th>Batter</th><th></th><th class="n">R</th></tr></thead><tbody>${bat.join('')||'<tr><td colspan="3" class="s-d">No batting details entered</td></tr>'}</tbody></table>
+  <table class="s-tb"><thead><tr><th>Batter</th><th></th><th class="n">R</th>${hasB?'<th class="n">B</th>':''}</tr></thead><tbody>${bat.join('')||'<tr><td colspan="3" class="s-d">No batting details entered</td></tr>'}</tbody></table>
+  ${inn.ext!==''&&inn.ext!=null?`<p class="s-x"><b>Extras:</b> ${esc(inn.ext)}${inn.extTxt?' ('+esc(inn.extTxt)+')':''}</p>`:''}
   ${dnb.length?`<p class="s-x"><b>Did not bat:</b> ${dnb.map(esc).join(', ')}</p>`:''}
   ${fow?`<p class="s-x"><b>Fall of wickets:</b> ${fow}</p>`:''}
   ${(()=>{const f=fppInfo(m,s,k);return f?`<p class="s-x"><b>Powerplay:</b> overs 1–${f.fx}${f.fl?` · floating ${ovr(f.start,f.fl)} (${f.chosen?'taken by batters':'automatic'})`:''}</p>`:''})()}
@@ -676,8 +828,8 @@ function perf(m){const R=F[m.fmt],win=matchWinner(m),P={};
    const x=get(s,i),r=+b.r||0;x.runs+=r;x.inns++;const no=!OFF(b.how)||b.how==='retired not out'||b.how==='retired hurt';if(no)x.no=true;
    x.bat+=r+(r>=100?25:r>=50?10:r>=30?4:0)+(no&&r>=20?3:0);
    if(b.f!==''&&b.f!=null&&m.pl[opp(s)][+b.f]){const f=get(opp(s),+b.f);if(b.how==='caught')f.ct++;else if(b.how==='stumped')f.st++;else if(b.how==='run out')f.ro++}});
-  m.pl[opp(s)].forEach((p,i)=>{const o=inn.ovs.filter(v=>v.b===i).length,w=wkOf(m,s,k,i);if(!o&&!w)return;const x=get(opp(s),i),f=inn.bf?.[i]||{};
-   x.o+=o;x.w+=w;x.md+=+f.m||0;let econ=0;if(f.r!==''&&f.r!=null){x.rc+=+f.r||0;x.rcKnown=true;if(o>=2&&rr!=null)econ=(rr-(+f.r||0)/o)*o*1.2}
+  m.pl[opp(s)].forEach((p,i)=>{const f=inn.bf?.[i]||{},o=f.o?ovNum(f.o):inn.ovs.filter(v=>v.b===i).length,w=wkOf(m,s,k,i);if(!o&&!w)return;const x=get(opp(s),i);
+   x.o=Math.round((x.o+o)*1e3)/1e3;x.w+=w;x.md+=+f.m||0;let econ=0;if(f.r!==''&&f.r!=null){x.rc+=+f.r||0;x.rcKnown=true;if(o>=2&&rr!=null)econ=(rr-(+f.r||0)/o)*o*1.2}
    x.bowl+=20*w+4*(+f.m||0)+(w>=5?25:w>=3?10:0)+econ})});
  const list=Object.values(P).map(x=>{x.field=8*x.ct+10*x.st+8*x.ro;x.score=Math.round((x.bat+x.bowl+x.field+(win&&x.s===win?5:0))*10)/10;
   const why=[];if(x.inns)why.push(`${x.runs}${x.no?'*':''} run${x.runs===1?'':'s'}`);if(x.o||x.w)why.push(x.rcKnown?`${x.w}/${x.rc} (${x.o} ov)`:`${x.w} wkt${x.w===1?'':'s'} (${x.o} ov)`);
@@ -700,7 +852,7 @@ function pgVotes(m){const R=F[m.fmt],L=perf(m),v=m.votes||{},done=curIdx(m)>=seq
  ${L.length?`<div class="scroll"><table><thead><tr><th class="c">#</th><th>Player</th><th>Contribution</th><th class="c">Pts</th></tr></thead><tbody>${L.slice(0,8).map((x,ix)=>`<tr${ix<3?' class="vtop"':''}><td class="c">${ix<3?`<span class="vn sm">${3-ix}</span>`:ix+1}</td><td>${esc(x.n)} <span class="small mut">${esc(tshort(m,x.s))}</span></td><td class="small">${esc(x.why)}</td><td class="c num">${x.score}</td></tr>`).join('')}</tbody></table></div>`:'<p class="small mut">Nothing to analyse yet.</p>'}
  <p class="small mut" style="margin-top:10px">How the suggestion works: 1 point per run (+4 for 30, +10 for 50, +25 for 100, +3 not out on 20+); 20 per wicket, 4 per maiden, +10 for 3 wickets, +25 for 5; economy compared with the innings run rate; 8 per catch or run out, 10 per stumping; +5 for the winning side. Votes are the umpires' decision — use this as a guide only.</p></div></section>`}
 function pgSum(m){return`<section class="pg"><div class="ph"><h2>Match summary</h2><p>This is what prints and what the saved image looks like</p></div><div class="pb">
- <div class="row" style="margin-bottom:12px"><button class="btn pri" data-a="print">Print / Save PDF</button><button class="btn org" data-a="saveimg">Save / share image</button><button class="btn" data-a="copy" data-w="text">Copy as text</button></div>
+ ${scPanel(m)}<div class="row" style="margin:12px 0">  <button class="btn pri" data-a="print">Print / Save PDF</button><button class="btn org" data-a="saveimg">Save / share image</button><button class="btn" data-a="copy" data-w="text">Copy as text</button></div>
  <div id="sumbox">${sumHTML(m)}</div></div></section>`}
 
 let h2cP=null;
@@ -723,7 +875,7 @@ function vList(){const list=Object.values(DB.m).sort((a,b)=>b.updated-a.updated)
   <div class="row"><button class="btn pri" data-a="open" data-id="${esc(m.id)}">Open</button><button class="btn" data-a="del" data-id="${esc(m.id)}">${confirmDel===m.id?'Confirm delete':'Delete'}</button></div></div>`).join('')}</div>`:'<p>No match records yet.</p>'}
  ${syncBox()}
  <div class="row" style="margin-top:14px"><button class="btn" data-a="newm">Blank match record</button><button class="btn" data-a="sample">Load Riverside v Mowbray (5 Dec)</button><button class="btn" data-a="imp">Import match file</button></div>
- <p class="small mut" style="margin-top:12px">App version 11 · 13 Dec 2026 (15-minute sync)</p>
+ <p class="small mut" style="margin-top:12px">App version 12 · 14 Dec 2026 (PlayHQ scorecard import)</p>
  <div id="impbox" hidden style="margin-top:10px"><input type="file" id="impf" accept=".json,application/json"><textarea class="ln" id="impt" placeholder="…or paste a copied match file here"></textarea><button class="btn pri" data-a="impgo">Import</button></div></div></section></div>`}
 function vNew(){return`<section class="pg"><div class="ph"><h2>New match record</h2><p>Import from PlayHQ, or choose a format and fill it in yourself</p></div><div class="pb">${pqPanel('new')}<div class="bar">Or start blank — choose the format</div>
  <div class="fmts">${Object.entries(F).map(([k,f])=>`<button class="${pick===k?'on':''}" data-a="pick" data-k="${k}">${esc(f.name)}</button>`).join('')}</div>
@@ -771,7 +923,7 @@ function pgBowl(m,s,k){const R=F[m.fmt],bs=opp(s),inn=m.inn[bs][k],n=maxOv(m,bs,
   if(ua&&!ua.spin){if(ua.breach.length)warn=`Over the ${ua.tag} limit: over${ua.breach.length>1?'s':''} ${ua.breach.join(', ')} — penalty applies`;else if(!ua.can)warn=ua.reason}
   const cells=Array.from({length:boxes},(_,j)=>{const ov=mine[j];const isLast=ov&&ov===at;const can=!ov&&j===mine.length;
    return`<button class="bx ${ov?'on':''} ${ov&&fieldMax(m,bs,k,ov)?.[0]===2?'pp':''} ${ov&&j>=q.max?'mx':''} ${can?'next':''} ${!ov&&!can?'off':''}" data-a="tick" data-s="${s}" data-k="${k}" data-i="${i}" data-j="${j}" aria-label="${esc(p.n)} over ${j+1}${ov?', bowled as over '+ov:''}" title="${ov?'Innings over '+ov+(inn.ovs[ov-1].t?' at '+inn.ovs[ov-1].t:''):''}">${ov||''}</button>`}).join('');
-  return`<tr><td class="c">${i+1}</td><td><div class="bn"><b>${JN(p)}${esc(p.n)}</b>${R.age&&p.spin&&p.age?'<span class="uat sp">spin</span>':''}${R.age?`<select data-age="${s}.${i}" aria-label="Age group">${Object.keys(AGE).map(a=>`<option ${p.age===a?'selected':''} value="${a}">${a||'Open'}</option>`).join('')}</select>`:''}</div>${warn?`<div class="flag">${warn}</div>`:''}<div class="boxes" style="margin-top:4px">${cells}</div></td><td class="c num ov" data-l="O" style="font-size:20px">${mine.length||''}</td><td class="c fig" data-l="M"><input data-p="inn.${bs}.${k}.bf.${i}.m" value="${esc(inn.bf[i]?.m)}" inputmode="numeric" aria-label="Maidens"></td><td class="c fig" data-l="R"><input data-p="inn.${bs}.${k}.bf.${i}.r" value="${esc(inn.bf[i]?.r)}" inputmode="numeric" aria-label="Runs conceded"></td><td class="c num" data-l="W" style="font-size:18px">${wkOf(m,bs,k,i)||''}</td></tr>`}).join('');
+  return`<tr><td class="c">${i+1}</td><td><div class="bn"><b>${JN(p)}${esc(p.n)}</b>${R.age&&p.spin&&p.age?'<span class="uat sp">spin</span>':''}${R.age?`<select data-age="${s}.${i}" aria-label="Age group">${Object.keys(AGE).map(a=>`<option ${p.age===a?'selected':''} value="${a}">${a||'Open'}</option>`).join('')}</select>`:''}</div>${warn?`<div class="flag">${warn}</div>`:''}<div class="boxes" style="margin-top:4px">${cells}</div></td><td class="c num ov" data-l="O" style="font-size:20px">${esc(inn.bf[i]?.o||mine.length||'')}</td><td class="c fig" data-l="M"><input data-p="inn.${bs}.${k}.bf.${i}.m" value="${esc(inn.bf[i]?.m)}" inputmode="numeric" aria-label="Maidens"></td><td class="c fig" data-l="R"><input data-p="inn.${bs}.${k}.bf.${i}.r" value="${esc(inn.bf[i]?.r)}" inputmode="numeric" aria-label="Runs conceded"></td><td class="c num" data-l="W" style="font-size:18px">${wkOf(m,bs,k,i)||''}</td></tr>`}).join('');
  return`<section class="pg" id="bowl-${s}-${k}"><div class="ph"><h2>${esc(tname(m,s))} – bowlers${R.inns>1?' · innings '+innNo(m,bs,k):''}</h2><p>Tap the next box when each over is completed | ${q.max===Infinity?'no over limit':'max '+q.max+' per bowler'}</p></div><div class="pb">
  <div class="row" style="justify-content:space-between"><span>Against: <b>${esc(tname(m,bs))}</b></span><button class="btn sm" data-a="undoov" data-s="${bs}" data-k="${k}" ${at?'':'disabled'}>Undo last over</button></div>
  <div style="margin:6px 0">${flags.join('')}</div>
@@ -891,7 +1043,7 @@ function render(){const m=M();$('#sub').textContent=m&&view==='sheet'?`${tname(m
 
 /* ---------- Events ---------- */
 function setPath(o,p,v){const k=p.split('.');let t=o;for(let i=0;i<k.length-1;i++)t=t[k[i]];t[k[k.length-1]]=v}
-document.addEventListener('change',e=>{const t=e.target,m=M();if(t.dataset.jno){setTimeout(syRender,0);return}if(t.dataset.pq)return;if(t.dataset.pf&&pop){pop[t.dataset.pf]=t.value;return}if(t.id==='pqfile'&&t.files[0]){ocrImage(t.files[0]);t.value='';return}if(t.id==='impf'){const r=new FileReader();r.onload=()=>{$('#impt').value=r.result};r.readAsText(t.files[0]);return}if(!m)return;
+document.addEventListener('change',e=>{const t=e.target,m=M();if(t.id==='scfile'&&t.files.length){ocrScore([...t.files]);t.value='';return}if(t.dataset.sc&&sc){setPath(sc,t.dataset.sc,t.value);scConfirm=false;if(t.tagName==='SELECT')render();else setTimeout(syRender,0);return}if(t.dataset.scx&&sc&&m){const[j,f]=t.dataset.scx.split('.');const it=sc.inns[+j];it[f]=f==='k'?+t.value:t.value;if(f==='s'){it.rows.forEach(r=>{if(r.i!=='new'&&r.i!=='-1')r.i=''});it.bowl.forEach(r=>{if(r.i!=='new'&&r.i!=='-1')r.i=''});scResolve(m,it)}scConfirm=false;render();return}if(t.dataset.jno){setTimeout(syRender,0);return}if(t.dataset.pq)return;if(t.dataset.pf&&pop){pop[t.dataset.pf]=t.value;return}if(t.id==='pqfile'&&t.files[0]){ocrImage(t.files[0]);t.value='';return}if(t.id==='impf'){const r=new FileReader();r.onload=()=>{$('#impt').value=r.result};r.readAsText(t.files[0]);return}if(!m)return;
  if(t.dataset.p){setPath(m,t.dataset.p,t.value);if(t.dataset.p==='fmt'){fixInns(m)}if(t.dataset.p.startsWith('toss.')&&m.toss.won&&m.toss.el)m.first=m.toss.el==='bat'?m.toss.won:opp(m.toss.won);save();if(t.tagName==='INPUT')setTimeout(syRender,0);else render();return}
  if(t.dataset.team){const s=t.dataset.team,names=t.value.split('\n').map(x=>x.trim()).filter(Boolean);{const L0=m.pl[s],NAMES=names;m.pl[s]=names.map((n,i)=>{const old=L0.find(p=>p.n===n)||(L0[i]&&!NAMES.includes(L0[i].n)?L0[i]:{});return{n,age:old.age||'',spin:!!old.spin,no:old.no||''}})}fixInns(m);save();render();return}
  if(t.dataset.fpp){const[s2,k2]=t.dataset.fpp.split('.');m.inn[s2][+k2].fpp=t.value?+t.value:'';save();render();toast(t.value?`Floating powerplay set: ${ovr(+t.value,fppInfo(m,s2,+k2).fl)}`:'Floating powerplay cleared — automatic');return}
@@ -900,7 +1052,7 @@ document.addEventListener('change',e=>{const t=e.target,m=M();if(t.dataset.jno){
  if(t.dataset.age){const[s,i]=t.dataset.age.split('.');m.pl[s][+i].age=t.value;save();render();return}
  if(t.dataset.calc){m.calc=m.calc||{lost:'',when:'1'};m.calc[t.dataset.calc]=t.value;save();render();return}
  if(t.id==='impf'){const r=new FileReader();r.onload=()=>{$('#impt').value=r.result};r.readAsText(t.files[0])}});
-document.addEventListener('paste',e=>{if(!document.getElementById('pqtext'))return;const it=[...(e.clipboardData?.items||[])].find(i=>i.type.startsWith('image/'));if(it){e.preventDefault();ocrImage(it.getAsFile())}});
+document.addEventListener('paste',e=>{if(document.getElementById('sctext')&&!document.getElementById('pqtext')){const its=[...(e.clipboardData?.items||[])].filter(i=>i.type.startsWith('image/'));if(its.length){e.preventDefault();ocrScore(its.map(i=>i.getAsFile()))}return}if(!document.getElementById('pqtext'))return;const it=[...(e.clipboardData?.items||[])].find(i=>i.type.startsWith('image/'));if(it){e.preventDefault();ocrImage(it.getAsFile())}});
 document.addEventListener('input',e=>{const t=e.target;if(t.dataset.pq&&pq){const[a,b]=t.dataset.pq.split('.');if(b){if(b==='players')pq[a].players=t.value.split('\n').map(x=>x.trim()).filter(Boolean);else pq[a][b]=t.value}else pq[a]=t.value;
   const ok=['home','away'].every(h=>pq[h].name.trim()&&pq[h].players.length>=2),g=document.getElementById('pqgo'),w=document.getElementById('pqwarn');if(g)g.disabled=!ok;if(w)w.hidden=ok;return}});
 document.addEventListener('input',e=>{const t=e.target,m=M();if(t.dataset.jno&&m){const[s2,i2]=t.dataset.jno.split('.');const v=t.value.replace(/\D/g,'').slice(0,3);if(v!==t.value)t.value=v;m.pl[s2][+i2].no=v;save();return}if(t.dataset.pf&&pop){pop[t.dataset.pf]=t.value;return}if(t.id==='pqtext'){pqTxt=t.value;return}if(m&&t.dataset.p&&t.tagName==='INPUT'&&t.type!=='time'&&t.type!=='date'){setPath(m,t.dataset.p,t.value);save()}});
@@ -938,6 +1090,13 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  case'logodel':{if(m.logo)m.logo[d.s]='';save();render();break}
  case'pqswap':if(pq){[pq.home,pq.away]=[pq.away,pq.home];render()}break;
  case'pqclear':pq=null;pqTxt='';render();break;
+ case'scpaste':{(async()=>{try{if(!navigator.clipboard?.read)throw 0;const items=await navigator.clipboard.read();const imgs=[];let txt='';for(const it of items){const ty=it.types.find(t=>t.startsWith('image/'));if(ty)imgs.push(await it.getType(ty));else if(it.types.includes('text/plain'))txt+=await (await it.getType('text/plain')).text()}
+   if(imgs.length){ocrScore(imgs);return}if(txt.trim()){scTxt=(scTxt?scTxt.replace(/\s*$/,'\n'):'')+txt;sc=scParse(M(),scTxt);scOpen=true;render();return}toast('Nothing to paste — copy the scorecard first')}catch(x){toast('Your browser blocked pasting here — press Ctrl+V (or long-press → Paste) in the box instead')}})();break}
+ case'scread':{const t=(document.getElementById('sctext')||{}).value||'';if(!t.trim()){toast('Paste the scorecard text first');break}scTxt=t;sc=scParse(m,t);scOpen=true;scConfirm=false;render();if(!sc.inns.length)toast('No scorecard rows found');break}
+ case'scclear':sc=null;scTxt='';scConfirm=false;render();break;
+ case'scdrop':if(sc){sc.inns.splice(+d.j,1);scConfirm=false;render()}break;
+ case'scapply':{if(!sc||!sc.inns.length)break;const bad=sc.inns.some(it=>it.rows.some(r=>r.i==='')||it.bowl.some(r=>r.i===''));if(bad){toast('Choose a player for each highlighted row (or “leave out”)');break}
+  const has=sc.inns.some(it=>{const x=m.inn[it.s]?.[+it.k];return x&&(x.total!==''||x.ovs.length||x.bats.some(b=>b.how||b.r!==''))});if(has&&!scConfirm){scConfirm=true;render();break}scApply(m);break}
  case'pqcreate':{if(!pq)break;const fk=(document.getElementById('pqfmt')||{}).value||pq.fmt;for(const h of['home','away']){pq[h].short=(pq[h].short||pq[h].name.replace(/[^A-Za-z]/g,'').slice(0,3)).toUpperCase().slice(0,4)}const src={grade:pq.grade,home:pq.home.name,hs:pq.home.short,away:pq.away.name,as:pq.away.short,venue:pq.venue,date:pq.date,start:pq.start,ump:pq.ump,A:pq.home.players,B:pq.away.players};const c=pq.coaches,lg={A:pq.home.logo||'',B:pq.away.logo||''};pq=null;pqTxt='';newMatch(fk,src);M().meta.coaches=c;M().logo=lg;save();render();toast('Match record created from PlayHQ');break}
  case'pqapply':{if(!pq)break;m.logo=m.logo||{};if(pq.home.logo)m.logo.A=pq.home.logo;if(pq.away.logo)m.logo.B=pq.away.logo;const fk=(document.getElementById('pqfmt')||{}).value||pq.fmt;for(const h of['home','away']){pq[h].short=(pq[h].short||pq[h].name.replace(/[^A-Za-z]/g,'').slice(0,3)).toUpperCase().slice(0,4)}const mm=m.meta;
   for(const[k,v]of[['grade',pq.grade],['venue',pq.venue],['date',pq.date],['start',pq.start],['ump',pq.ump],['coaches',pq.coaches],['home',pq.home.name],['hs',pq.home.short],['away',pq.away.name],['as',pq.away.short]])if(v)mm[k]=v;
@@ -1007,7 +1166,7 @@ function summary(m){const R=F[m.fmt],L=[`${tname(m,'A')} v ${tname(m,'B')}`,`${m
  const r=m.result||autoResult(m);if(r)L.push('','Result: '+r);const vl=votesLine(m);if(vl)L.push("Umpires' votes: "+vl);return L.join('\n')}
 document.addEventListener('focusout',()=>setTimeout(()=>{const a=document.activeElement;if(pendRender&&!(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))){pendRender=false;render()}},50));
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&pop){pop=null;renderPop()}});
-document.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('fulls'))fullsOpen=e.target.open},true);
+document.addEventListener('toggle',e=>{const c=e.target.classList;if(!c)return;if(c.contains('scbox'))scOpen=e.target.open;else if(c.contains('fulls'))fullsOpen=e.target.open},true);
 window.addEventListener('beforeprint',()=>{const m=M();if(m)$('#printdoc').innerHTML=sumHTML(m)});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)syFlush();else if(syOn()&&syDue())syncNow()});
 setInterval(()=>{if(syOn()&&syDue())syncNow()},60000);
