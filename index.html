@@ -135,6 +135,7 @@ tr.vtop td{background:light-dark(#fff8ea,#2a2312)}
 .tsimg{max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:8px;margin:8px 0;background:#f4f4f4}.tsimg img{width:100%;display:block;cursor:zoom-in}.tsimg.zoom{max-height:70vh}.tsimg.zoom img{width:250%;max-width:none;cursor:zoom-out}
 .tsg{display:grid;gap:4px}.tsh,.tsr{display:grid;grid-template-columns:56px 1fr 92px;gap:8px;align-items:center}.tsh{font-size:12px;color:var(--mut);font-weight:700}
 .tsr input{width:100%;text-align:center;padding:6px}.tsr select{width:100%;padding:5px}.tsr.chg{background:#eef7ee;border-radius:6px}.tsr.miss>span{color:#9a5b00}.tsr small.warn{color:#b45309;font-weight:700}
+.tsopts{display:flex;flex-direction:column;gap:8px}.tsopts .btn{text-align:left;justify-content:flex-start}.poph{display:flex;justify-content:space-between;align-items:center}
 .tsx{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0}.tsx select{padding:5px}
 .pqt{border:1px solid var(--line);border-radius:8px;padding:10px}
 .sct{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0}.sct label{font-size:12px;color:var(--mut)}.sct input{width:100%}
@@ -749,28 +750,41 @@ function tsParse(m,s,txt){const P=m.pl[s],rows=[];
  L.forEach((r,j)=>{if(usedJ.has(j))return;if(r.n.split(' ').length<2&&!r.no)return;
   const hid=left.filter(i=>/name hidden|^\*+$/i.test(P[i].n));d.extra.push({nm:pqTitleCase?pqTitleCase(r.nm):r.nm,no:r.no,age:r.age,act:hid.length===1&&!d.extra.some(x=>x.act==='i:'+hid[0])?'i:'+hid[0]:'add'})});
  d.read=1;return d}
-function tsBlank(m,s){return{pl:m.pl[s].map(p=>({no:p.no||'',age:p.age||'',on:0})),extra:[],read:0}}
-function tsPanel(m){const s=tsTeam,R=F[m.fmt],d=tsD[s]||tsBlank(m,s),P=m.pl[s];
+function tsRead(m,s,txt){const d=tsParse(m,s,txt),P=m.pl[s];
+ P.forEach((p,i)=>{const r=d.pl[i];if(!r.on)return;if(r.no)p.no=String(r.no).replace(/\D/g,'').slice(0,3);p.age=AGE.hasOwnProperty(r.age)?r.age:'';if(!p.age)p.spin=false});
+ tsD[s]={pl:d.pl.map(x=>({on:x.on,from:x.from,chg:x.chg})),read:1};fixInns(m);save();
+ const ex=d.extra.map(x=>({nm:x.nm,no:x.no,age:x.age}));if(ex.length){pop={t:'ts',s,list:ex,j:0};render()}else{render();tsDone(m,s)}}
+function tsDone(m,s){const d=tsD[s];if(!d)return;const n=d.pl.filter(x=>x.on).length,miss=m.pl[s].length-n;toast(`${tshort(m,s)}: ${n} player${n===1?'':'s'} checked against the team sheet${miss?` · ${miss} not on the sheet`:''}`)}
+function tsPopHTML(m){const s=pop.s,x=pop.list[pop.j],P=m.pl[s],d=tsD[s];if(!x)return'';
+ const free=P.map((p,i)=>i).filter(i=>!d.pl[i]?.on),hid=free.filter(i=>/name hidden|^\*+$/i.test(P[i].n)),oth=free.filter(i=>!hid.includes(i));
+ const info=[x.no?'#'+esc(x.no):'',esc(x.age||'')].filter(Boolean).join(' · ');
+ return`<div class="ovl" data-a="pclose-bg"><div class="popc" role="dialog" aria-modal="true" aria-label="Name on team sheet">
+ <div class="poph"><b>Name on the team sheet</b><span class="small mut">${pop.j+1} of ${pop.list.length}</span></div>
+ <p style="margin:6px 0 4px;font-size:18px"><b>${esc(x.nm)}</b> ${info?`<span class="mut">${info}</span>`:''}</p>
+ <p class="small" style="margin:0 0 10px">This name is on ${esc(tname(m,s))}'s team sheet but isn't in the PlayHQ team.${hid.length?' PlayHQ hides some players’ names (shown as ******).':''} Who is it?</p>
+ <div class="tsopts">${hid.map((i,k)=>`<button class="btn ${k===0?'pri':''}" data-a="tspick" data-v="i:${i}">Yes, the hidden player ****** on PlayHQ${hid.length>1?` (${k+1})`:''}</button>`).join('')}
+ ${oth.map(i=>`<button class="btn" data-a="tspick" data-v="i:${i}">Same person as ${esc(P[i].n)} (rename)</button>`).join('')}
+ <button class="btn ${hid.length?'':'pri'}" data-a="tspick" data-v="add">Add as a new player</button>
+ <button class="btn" data-a="tspick" data-v="skip">Not playing, ignore</button></div></div></div>`}
+function tsPick(m,v){const s=pop.s,x=pop.list[pop.j],P=m.pl[s],d=tsD[s],no=String(x.no||'').replace(/\D/g,'').slice(0,3),age=AGE.hasOwnProperty(x.age)?x.age:'';
+ if(v.startsWith('i:')){const i=+v.slice(2),p=P[i];if(p){p.n=x.nm;if(no)p.no=no;p.age=age;if(!age)p.spin=false;d.pl[i]={on:1,from:x.nm,chg:1}}}
+ else if(v==='add'){P.push({n:x.nm,no,age,spin:false});d.pl.push({on:1,from:x.nm,chg:1});fixInns(m)}
+ save();pop.j++;if(pop.j>=pop.list.length){pop=null;render();tsDone(m,s)}else renderPop()}
+function tsPanel(m){const s=tsTeam,R=F[m.fmt],d=tsD[s],P=m.pl[s];
  const ageSel=(v,attr)=>`<select ${attr} aria-label="Age group">${Object.keys(AGE).map(a=>`<option value="${a}" ${v===a?'selected':''}>${a||'Open'}</option>`).join('')}</select>`;
- const off=d.read?P.map((p,i)=>i).filter(i=>!d.pl[i].on&&!d.extra.some(x=>x.act==='i:'+i)):[];
+ const off=d?P.map((p,i)=>i).filter(i=>!d.pl[i]?.on):[];
  return`<details class="noprint tsbox" ${tsOpen||tsD.A||tsD.B||tsImg.A||tsImg.B?'open':''}><summary class="tssum">Check team sheets (at the toss) <span class="small mut">· shirt numbers and ages</span></summary>
- <div class="row" style="margin:8px 0">${['A','B'].map(x=>`<button class="chip ${x===s?'on':''}" data-a="tsteam" data-s="${x}">${esc(tname(m,x))}</button>`).join('')}</div>
+ <div class="row" style="margin:8px 0">${['A','B'].map(x=>`<button class="chip ${x===s?'on':''}" data-a="tsteam" data-s="${x}">${esc(tname(m,x))}${tsD[x]?' ✓':''}</button>`).join('')}</div>
  <div class="row"><label class="btn" style="display:inline-flex;align-items:center">${tsImg[s]?'Change photo':'Photo of team sheet'}<input type="file" id="tsfile" accept="image/*" hidden></label>${tsImg[s]?`<button class="btn" data-a="tsphotodel">Remove photo</button>`:''}</div>
  ${tsImg[s]?`<div class="tsimg ${tsZoom?'zoom':''}"><img src="${tsImg[s]}" alt="Team sheet photo" data-a="tszoom"></div><p class="small mut" style="margin:2px 0 6px">Tap the photo to ${tsZoom?'shrink':'zoom'} it. The photo stays on this device only and isn't saved.</p>`:''}
  <p class="small" style="margin:8px 0 4px"><b>Quickest:</b> copy the text from the photo with your phone, then paste it here. On Android, open the photo → <b>Lens</b> → <b>Select all</b> → <b>Copy text</b>. On iPhone, open the photo, press and hold on the writing → <b>Select All</b> → <b>Copy</b>. You can also type lines like <i>Sam Procter 23 U17</i>.</p>
  <textarea class="ln" id="tstext" rows="5" placeholder="Paste or type the team sheet here">${esc(tsTxt[s])}</textarea>
- <div class="row" style="margin:6px 0 10px"><button class="btn pri" data-a="tsread">Read and match</button>${d.read?`<button class="btn" data-a="tsclear">Clear</button>`:''}</div>
+ <div class="row" style="margin:6px 0 10px"><button class="btn pri" data-a="tsread">Check against PlayHQ team</button>${d?`<button class="btn" data-a="tsclear">Clear</button>`:''}</div>
  ${R.age?'':`<p class="small mut">Ages are noted, but ${esc(R.name)} has no under-age bowling limits.</p>`}
- <p class="small mut" style="margin:0 0 6px">Ages go into the under-age bowling bands: U12 → U13, U14 → U15, U16 → U17, U18 → U19. Green rows changed from the sheet.</p><div class="tsg"><div class="tsh"><span>#</span><span>Player (${esc(tshort(m,s))})</span><span>Age</span></div>
- ${P.map((p,i)=>{const r=d.pl[i]||{no:'',age:''};return`<div class="tsr ${r.chg?'chg':''} ${d.read&&!r.on?'miss':''}"><input data-tsno="${i}" value="${esc(r.no)}" inputmode="numeric" maxlength="3" placeholder="#" aria-label="Shirt number for ${esc(p.n)}"><span>${esc(p.n)}${d.read?(r.on?`${r.from&&scN(r.from)!==scN(p.n)?` <small class="mut">sheet: “${esc(r.from)}”</small>`:''}`:(()=>{const x=d.extra.find(x=>x.act==='i:'+i);return x?` <small class="mut">→ ${esc(x.nm)}</small>`:' <small class="warn">not on sheet</small>'})()):''}</span>${ageSel(r.age,`data-tsage="${i}"`)}</div>`}).join('')}</div>
- ${d.extra.length?`<div class="bar" style="margin-top:10px">On the sheet but not in the PlayHQ team</div>${d.extra.map((x,j)=>`<div class="tsx"><b>${esc(x.nm)}</b> ${x.no?'#'+esc(x.no):''} ${esc(x.age||'')}<select data-tsx="${j}" aria-label="What to do with ${esc(x.nm)}"><option value="add" ${x.act==='add'?'selected':''}>Add to team</option>${off.concat(x.act.startsWith('i:')?[+x.act.slice(2)]:[]).filter((v,k,a)=>a.indexOf(v)===k).map(i=>`<option value="i:${i}" ${x.act==='i:'+i?'selected':''}>Is “${esc(P[i].n)}” (rename)</option>`).join('')}<option value="skip" ${x.act==='skip'?'selected':''}>Ignore</option></select></div>`).join('')}`:''}
- ${off.length?`<p class="flag">Not on the team sheet: ${off.map(i=>esc(P[i].n)).join(', ')}. Check with the captain before play.</p>`:''}
- <div class="row" style="margin-top:10px"><button class="btn pri" data-a="tsapply">Save numbers and ages for ${esc(tshort(m,s))}</button></div></details>`}
-function tsApply(m){const s=tsTeam,d=tsD[s]||tsBlank(m,s),P=m.pl[s];
- P.forEach((p,i)=>{const r=d.pl[i];if(!r)return;p.no=String(r.no||'').replace(/\D/g,'').slice(0,3);if(AGE.hasOwnProperty(r.age))p.age=r.age;if(!p.age)p.spin=false});
- let added=0,ren=0;for(const x of d.extra){if(x.act==='skip')continue;const ex={n:x.nm,no:String(x.no||'').replace(/\D/g,'').slice(0,3),age:AGE.hasOwnProperty(x.age)?x.age:'',spin:false};
-  if(x.act.startsWith('i:')){const p=P[+x.act.slice(2)];if(p){p.n=ex.n;if(ex.no)p.no=ex.no;if(ex.age)p.age=ex.age;ren++}}else{P.push(ex);added++}}
- fixInns(m);tsD[s]=null;tsTxt[s]='';save();render();toast(`Saved ${tshort(m,s)} team sheet${ren?` · ${ren} renamed`:''}${added?` · ${added} added`:''}`)}
+ <p class="small mut" style="margin:0 0 6px">Numbers and ages save as soon as they're read or typed. Ages go into the under-age bowling bands: U12 → U13, U14 → U15, U16 → U17, U18 → U19.${d?' Green rows were filled from the sheet.':''}</p>
+ <div class="tsg"><div class="tsh"><span>#</span><span>Player (${esc(tshort(m,s))})</span><span>Age</span></div>
+ ${P.map((p,i)=>{const r=d?.pl[i]||{};return`<div class="tsr ${r.chg?'chg':''} ${d&&!r.on?'miss':''}"><input data-tsno="${i}" value="${esc(p.no||'')}" inputmode="numeric" maxlength="3" placeholder="#" aria-label="Shirt number for ${esc(p.n)}"><span>${esc(p.n)}${d?(r.on?(r.from&&scN(r.from)!==scN(p.n)?` <small class="mut">sheet: “${esc(r.from)}”</small>`:''):' <small class="warn">not on sheet</small>'):''}</span>${ageSel(p.age||'',`data-tsage="${i}"`)}</div>`}).join('')}</div>
+ ${off.length?`<p class="flag">Not on the team sheet: ${off.map(i=>esc(P[i].n)).join(', ')}. Check with the captain before play.</p>`:''}</details>`}
 function uaEditor(m){const R=F[m.fmt];
  if(!R.age)return`<div class="bar">Under-age bowlers</div><p class="small mut" style="margin:0">No under-age bowling limits apply in ${esc(R.name)}.</p>`;
  return`<div class="bar">Under-age bowlers (team sheet)</div><p class="small mut" style="margin:0 0 8px">Mark each fast or medium-pace bowler under 19 (age as at 31 August). Spinners (keeper standing up) have no limit.</p>
@@ -941,7 +955,7 @@ function vList(){const list=Object.values(DB.m).sort((a,b)=>b.updated-a.updated)
   <div class="row"><button class="btn pri" data-a="open" data-id="${esc(m.id)}">Open</button><button class="btn" data-a="del" data-id="${esc(m.id)}">${confirmDel===m.id?'Confirm delete':'Delete'}</button></div></div>`).join('')}</div>`:'<p>No match records yet.</p>'}
  ${syncBox()}
  <div class="row" style="margin-top:14px"><button class="btn" data-a="newm">Blank match record</button><button class="btn" data-a="sample">Load Riverside v Mowbray (5 Dec)</button><button class="btn" data-a="imp">Import match file</button></div>
- <p class="small mut" style="margin-top:12px">App version 14 · 14 Dec 2026 (team sheet check)</p>
+ <p class="small mut" style="margin-top:12px">App version 15 · 14 Dec 2026 (team sheet pop-up)</p>
  <div id="impbox" hidden style="margin-top:10px"><input type="file" id="impf" accept=".json,application/json"><textarea class="ln" id="impt" placeholder="…or paste a copied match file here"></textarea><button class="btn pri" data-a="impgo">Import</button></div></div></section></div>`}
 function vNew(){return`<section class="pg"><div class="ph"><h2>New match record</h2><p>Import from PlayHQ, or choose a format and fill it in yourself</p></div><div class="pb">${pqPanel('new')}<div class="bar">Or start blank — choose the format</div>
  <div class="fmts">${Object.entries(F).map(([k,f])=>`<button class="${pick===k?'on':''}" data-a="pick" data-k="${k}">${esc(f.name)}</button>`).join('')}</div>
@@ -1032,7 +1046,7 @@ const POPHOW=['bowled','caught','lbw','run out','stumped','hit wicket','obstruct
 const RETHOW=['retired hurt','retired not out','retired out'];
 const HLAB=x=>x==='lbw'?'LBW':x.charAt(0).toUpperCase()+x.slice(1);
 function curBowler(inn){if(inn.curB!==''&&inn.curB!=null)return String(inn.curB);const L=inn.ovs.length;return L>=2?String(inn.ovs[L-2].b):''}
-function popHTML(m){if(!pop||!m)return'';const R=F[m.fmt],inn=m.inn[pop.s]?.[pop.k];if(!inn)return'';const bt=m.pl[pop.s],fl=m.pl[opp(pop.s)];
+function popHTML(m){if(!pop||!m)return'';if(pop.t==='ts')return tsPopHTML(m);const R=F[m.fmt],inn=m.inn[pop.s]?.[pop.k];if(!inn)return'';const bt=m.pl[pop.s],fl=m.pl[opp(pop.s)];
  let h='';
  if(pop.t==='bowl'){const L=inn.ovs.length,q=quota(m,maxOv(m,pop.s,pop.k)||0);
   h=`<h3>Bowler for over ${L+1}</h3><p class="small mut" style="margin:0 0 6px">${esc(tname(m,opp(pop.s)))} · limit ${q.max===Infinity?'none':q.max+' overs each'}</p><div class="chips">${fl.map((p,i)=>{const why=bowlerOK(m,pop.s,pop.k,i),o=inn.ovs.filter(x=>x.b===i).length;return`<button class="chip ${String(inn.curB)===String(i)?'on':''}" data-a="pickbowl" data-i="${i}" ${why?'disabled':''} title="${esc(why)}">${JN(p)}${esc(p.n)}${uaTag(p,R)}${o?` <span class="small">(${o})</span>`:''}</button>`}).join('')}</div>
@@ -1110,9 +1124,8 @@ function render(){const m=M();$('#sub').textContent=m&&view==='sheet'?`${tname(m
 /* ---------- Events ---------- */
 function setPath(o,p,v){const k=p.split('.');let t=o;for(let i=0;i<k.length-1;i++)t=t[k[i]];t[k[k.length-1]]=v}
 document.addEventListener('change',e=>{const t=e.target,m=M();if(t.id==='tsfile'&&t.files.length){const f=t.files[0];if(tsImg[tsTeam])URL.revokeObjectURL(tsImg[tsTeam]);tsImg[tsTeam]=URL.createObjectURL(f);tsOpen=true;t.value='';render();return}
- if(m&&t.dataset.tsno!=null){const d=tsD[tsTeam]||(tsD[tsTeam]=tsBlank(m,tsTeam));d.pl[+t.dataset.tsno].no=t.value.replace(/\D/g,'').slice(0,3);return}
- if(m&&t.dataset.tsage!=null){const d=tsD[tsTeam]||(tsD[tsTeam]=tsBlank(m,tsTeam));d.pl[+t.dataset.tsage].age=t.value;return}
- if(m&&t.dataset.tsx!=null&&tsD[tsTeam]){tsD[tsTeam].extra[+t.dataset.tsx].act=t.value;render();return}
+ if(m&&t.dataset.tsno!=null){const p=m.pl[tsTeam][+t.dataset.tsno];if(p){p.no=t.value.replace(/\D/g,'').slice(0,3);save();setTimeout(syRender,0)}return}
+ if(m&&t.dataset.tsage!=null){const p=m.pl[tsTeam][+t.dataset.tsage];if(p&&AGE.hasOwnProperty(t.value)){p.age=t.value;if(!p.age)p.spin=false;save();setTimeout(syRender,0)}return}
  if(t.id==='scfile'&&t.files.length){ocrScore([...t.files]);t.value='';return}if(t.dataset.sc&&sc){setPath(sc,t.dataset.sc,t.value);scConfirm=false;if(t.tagName==='SELECT')render();else setTimeout(syRender,0);return}if(t.dataset.scx&&sc&&m){const[j,f]=t.dataset.scx.split('.');const it=sc.inns[+j];it[f]=f==='k'?+t.value:t.value;if(f==='s'){it.rows.forEach(r=>{if(r.i!=='new'&&r.i!=='-1')r.i=''});it.bowl.forEach(r=>{if(r.i!=='new'&&r.i!=='-1')r.i=''});scResolve(m,it)}scConfirm=false;render();return}if(t.dataset.jno){setTimeout(syRender,0);return}if(t.dataset.pq)return;if(t.dataset.pf&&pop){pop[t.dataset.pf]=t.value;return}if(t.id==='pqfile'&&t.files[0]){ocrImage(t.files[0]);t.value='';return}if(t.id==='impf'){const r=new FileReader();r.onload=()=>{$('#impt').value=r.result};r.readAsText(t.files[0]);return}if(!m)return;
  if(t.dataset.p){setPath(m,t.dataset.p,t.value);if(t.dataset.p==='fmt'){fixInns(m)}if(t.dataset.p.startsWith('toss.')&&m.toss.won&&m.toss.el)m.first=m.toss.el==='bat'?m.toss.won:opp(m.toss.won);save();if(t.tagName==='INPUT')setTimeout(syRender,0);else render();return}
  if(t.dataset.team){const s=t.dataset.team,names=t.value.split('\n').map(x=>x.trim()).filter(Boolean);{const L0=m.pl[s],NAMES=names;m.pl[s]=names.map((n,i)=>{const old=L0.find(p=>p.n===n)||(L0[i]&&!NAMES.includes(L0[i].n)?L0[i]:{});return{n,age:old.age||'',spin:!!old.spin,no:old.no||''}})}fixInns(m);save();render();return}
@@ -1164,9 +1177,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
    if(imgs.length){ocrScore(imgs);return}if(txt.trim()){scTxt=(scTxt?scTxt.replace(/\s*$/,'\n'):'')+txt;sc=scParse(M(),scTxt);scOpen=true;render();return}toast('Nothing to paste — copy the scorecard first')}catch(x){toast('Your browser blocked pasting here — press Ctrl+V (or long-press → Paste) in the box instead')}})();break}
  case'scread':{const t=(document.getElementById('sctext')||{}).value||'';if(!t.trim()){toast('Paste the scorecard text first');break}scTxt=t;sc=scParse(m,t);scOpen=true;scConfirm=false;render();if(!sc.inns.length)toast('No scorecard rows found');break}
  case'tsteam':{const ta=document.getElementById('tstext');if(ta)tsTxt[tsTeam]=ta.value;tsTeam=d.s;tsZoom=false;tsOpen=true;render();break}
- case'tsread':{const t=(document.getElementById('tstext')||{}).value||'';tsTxt[tsTeam]=t;if(!t.trim()){toast('Paste or type the team sheet first');break}tsD[tsTeam]=tsParse(m,tsTeam,t);tsOpen=true;render();{const n=tsD[tsTeam].pl.filter(x=>x.on).length;toast(n?`Matched ${n} of ${m.pl[tsTeam].length} players — check and save`:'No players matched — check the team is right, or type the numbers in the list')}break}
+ case'tsread':{const t=(document.getElementById('tstext')||{}).value||'';tsTxt[tsTeam]=t;if(!t.trim()){toast('Paste or type the team sheet first');break}tsOpen=true;tsRead(m,tsTeam,t);if(!tsD[tsTeam].pl.some(x=>x.on)&&!pop)toast('No players matched — check the right team is selected, or type the numbers in the list');break}
  case'tsclear':tsD[tsTeam]=null;tsTxt[tsTeam]='';render();break;
- case'tsapply':tsApply(m);break;
+ case'tspick':if(pop&&pop.t==='ts')tsPick(m,d.v);break;
  case'tsphotodel':if(tsImg[tsTeam])URL.revokeObjectURL(tsImg[tsTeam]);tsImg[tsTeam]='';tsZoom=false;render();break;
  case'tszoom':tsZoom=!tsZoom;render();break;
  case'scclear':sc=null;scTxt='';scConfirm=false;render();break;
