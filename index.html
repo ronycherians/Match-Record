@@ -703,7 +703,7 @@ const CLUBKEY=n=>String(n||'').toLowerCase().replace(/[’']/g,'').replace(/\b(m
 let CLUBMEM=null;const clubMem=()=>{if(CLUBMEM)return CLUBMEM;try{CLUBMEM=JSON.parse(localStorage.getItem('cnClubLogos')||'{}')}catch(e){CLUBMEM={}}if(typeof CLUBMEM!=='object'||!CLUBMEM)CLUBMEM={};
  try{const st=store();for(const m of Object.values(st.m||{}))for(const s of['A','B']){const lg=m.logo&&m.logo[s],k=CLUBKEY(s==='A'?m.meta.home:m.meta.away);if(k&&lg&&LOGO_RE.test(lg)&&!CLUBMEM[k])CLUBMEM[k]=lg}}catch(e){}return CLUBMEM};
 const rememberLogo=(name,lg)=>{const k=CLUBKEY(name);if(!k||!lg||!LOGO_RE.test(lg))return;const M_=clubMem();M_[k]=lg;try{localStorage.setItem('cnClubLogos',JSON.stringify(M_))}catch(e){}};
-const CLUBLOGO={riverside:'icons/clubs/riverside.webp',mowbray:'icons/clubs/mowbray.webp'};
+const CLUBLOGO={'south launceston':'icons/clubs/southlaunceston.webp',riverside:'icons/clubs/riverside.webp',mowbray:'icons/clubs/mowbray.webp'};
 const clubLogo=(m,s)=>{const raw=(s==='A'?m.meta.home:m.meta.away)||tname(m,s),k=CLUBKEY(raw),mem=clubMem();if(k&&mem[k])return mem[k];const n=(raw+' '+tname(m,s)).toLowerCase();for(const c in CLUBLOGO)if(n.includes(c))return CLUBLOGO[c];return''};
 const badge=(m,s,cls='bdg')=>{const lg=m.logo&&m.logo[s],cl=!(lg&&LOGO_RE.test(lg))&&clubLogo(m,s);if(cl)return`<span class="${cls} haslogo"><img src="${cl}" alt="${esc(tname(m,s))} logo"></span>`;return lg&&LOGO_RE.test(lg)?`<span class="${cls} haslogo"><img src="${lg}" alt="${esc(tname(m,s))} logo"></span>`:`<span class="${cls}" style="background:${bcol(tname(m,s))}">${esc(initials(m,s))}</span>`};
 function scoreOf(m,s){return m.inn[s].map((inn,k)=>inn.total!==''?{t:`${inn.total}/${wk(m,s,k)}`,o:oversStr(inn)}:null)}
@@ -1006,7 +1006,7 @@ function vList(){const list=Object.values(DB.m).sort((a,b)=>b.updated-a.updated)
   <div class="row"><button class="btn pri" data-a="open" data-id="${esc(m.id)}">Open</button><button class="btn" data-a="del" data-id="${esc(m.id)}">${confirmDel===m.id?'Confirm delete':'Delete'}</button></div></div>`).join('')}</div>`:'<p>No match records yet.</p>'}
  ${syncBox()}
  <div class="row" style="margin-top:14px"><button class="btn" data-a="newm">Blank match record</button><button class="btn" data-a="sample">Load Riverside v Mowbray (5 Dec)</button><button class="btn" data-a="imp">Import match file</button></div>
- <p class="small mut" style="margin-top:12px">App version 18 · 18 Dec 2026 (logos from screenshots, hidden players)</p>
+ <p class="small mut" style="margin-top:12px">App version 19 · 18 Dec 2026 (South Launceston logo)</p>
  <div id="impbox" hidden style="margin-top:10px"><input type="file" id="impf" accept=".json,application/json"><textarea class="ln" id="impt" placeholder="…or paste a copied match file here"></textarea><button class="btn pri" data-a="impgo">Import</button></div></div></section></div>`}
 function vNew(){return`<section class="pg"><div class="ph"><h2>New match record</h2><p>Import from PlayHQ, or choose a format and fill it in yourself</p></div><div class="pb">${pqPanel('new')}<div class="bar">Or start blank — choose the format</div>
  <div class="fmts">${Object.entries(F).map(([k,f])=>`<button class="${pick===k?'on':''}" data-a="pick" data-k="${k}">${esc(f.name)}</button>`).join('')}</div>
