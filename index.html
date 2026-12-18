@@ -428,7 +428,7 @@ function pqClean(s){return s.replace(/[®©™⧉↗]/g,'').replace(/[‘’`]/g
 function pqTitleCase(n){return /[a-z]/.test(n)?n:n.toLowerCase().replace(/(^|[\s-])\w/g,c=>c.toUpperCase())}
 function pqTitle(n){return /[a-z]/.test(n)?n:n.toLowerCase().replace(/\b\w/g,c=>c.toUpperCase())}
 function pqNames(t){const out=[];for(let tok of t.split(/[,;]/)){tok=tok.trim();if(!tok)continue;
-  const fw=tok.split(/\s+/)[0];if(/[*+#~^•]/.test(fw)||/^[^A-Za-z(]{3,}$/.test(fw)){out.push('Player (name hidden)');tok=tok.slice(fw.length).trim();if(!tok)continue}
+  const ws=tok.split(/\s+/),fw=ws[0];if(/[*+#~^•]/.test(fw)||/^[^A-Za-z(]{3,}$/.test(fw)||(ws.length>=3&&/^[a-z]{2,9}$/.test(fw)&&ws.slice(1).every(x=>/^[A-Z(]/.test(x)))){out.push('Player (name hidden)');tok=tok.slice(fw.length).trim();if(!tok)continue}
   tok=tok.replace(/^[^A-Za-z]+/,'').replace(/[^A-Za-z)'.\-]+$/,'');if(tok.length>1)out.push(pqTitle(tok))}return out}
 function pqFormat(f,g){const s=(f+' '+g).toLowerCase();
  if(/girls?\s*(u|under)\s*-?\s*14/.test(s))return'gu14';if(/development/.test(s))return'fdl';
@@ -471,6 +471,21 @@ const LOGO_RE=/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
 function circleURL(src,sx,sy,side,out=88){const c=document.createElement('canvas');c.width=c.height=out;const x=c.getContext('2d');
  x.beginPath();x.arc(out/2,out/2,out/2,0,Math.PI*2);x.closePath();x.clip();x.fillStyle='#fff';x.fillRect(0,0,out,out);x.drawImage(src,sx,sy,side,side,0,0,out,out);
  let u=c.toDataURL('image/webp',.86);if(!u.startsWith('data:image/webp'))u=c.toDataURL('image/png');return u.length<40000?u:c.toDataURL('image/jpeg',.82)}
+function headerLogos(bm){const W=bm.width,H=bm.height,z=Math.min(1,600/W),w=Math.max(1,Math.round(W*z)),hh=Math.max(1,Math.round(H*z));
+ const c=document.createElement('canvas');c.width=w;c.height=hh;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(bm,0,0,w,hh);const d=g.getImageData(0,0,w,hh).data;
+ const px=(x,y)=>{const i=(y*w+x)*4;return[d[i],d[i+1],d[i+2]]};
+ // the coloured header band: rows from the top until the page turns white
+ let end=0;for(let y=0;y<hh;y++){let wh=0;for(let x=0;x<w;x+=6){const[r,gg,b]=px(x,y);if(r>232&&gg>232&&b>232)wh++}if(wh>(w/6)*.6){if(y>hh*.08)break;else continue}end=y}
+ if(end<30)return{};const med=[];for(let y=0;y<=end;y++){const rs=[],gs=[],bs=[];for(let x=0;x<w;x+=5){const p=px(x,y);rs.push(p[0]);gs.push(p[1]);bs.push(p[2])}const m=a=>a.sort((p,q)=>p-q)[a.length>>1];med.push([m(rs),m(gs),m(bs)])}
+ const mk=new Uint8Array(w*(end+1));for(let y=0;y<=end;y++)for(let x=0;x<w;x++){const p=px(x,y),q=med[y];if(Math.max(Math.abs(p[0]-q[0]),Math.abs(p[1]-q[1]),Math.abs(p[2]-q[2]))>48)mk[y*w+x]=1}
+ const R=2,dl=new Uint8Array(mk.length);for(let y=0;y<=end;y++)for(let x=0;x<w;x++)if(mk[y*w+x])for(let dy=-R;dy<=R;dy++)for(let dx=-R;dx<=R;dx++){const X=x+dx,Y=y+dy;if(X>=0&&X<w&&Y>=0&&Y<=end)dl[Y*w+X]=1}
+ const seen=new Uint8Array(dl.length),comps=[];
+ for(let i=0;i<dl.length;i++){if(!dl[i]||seen[i])continue;let x0=w,y0=1e9,x1=0,y1=0,n=0;const st=[i];seen[i]=1;
+  while(st.length){const j=st.pop(),x=j%w,y=(j/w)|0;n++;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;for(const k of[j-1,j+1,j-w,j+w]){if(k<0||k>=dl.length||seen[k]||!dl[k])continue;if((k===j-1&&x===0)||(k===j+1&&x===w-1))continue;seen[k]=1;st.push(k)}}
+  const bw=x1-x0+1,bh=y1-y0+1;if(bw<Math.max(18,w*.03)||bw>w*.3||bh/bw<.8||bh/bw>1.25||n/(bw*bh)<.55)continue;comps.push({x0,y0,bw,bh})}
+ if(!comps.length)return{};comps.sort((a,b)=>b.bw*b.bh-a.bw*a.bh);const big=comps[0].bw*comps[0].bh,cs=comps.filter(c=>c.bw*c.bh>=big*.45).sort((a,b)=>a.x0-b.x0);
+ const cut=c=>{const side=Math.max(c.bw,c.bh)/z,cx=(c.x0+c.bw/2)/z,cy=(c.y0+c.bh/2)/z;return circleURL(bm,Math.round(cx-side/2),Math.round(cy-side/2),Math.round(side))};
+ const out={};if(cs.length>=2){out.home=cut(cs[0]);out.away=cut(cs[cs.length-1])}else{const c=cs[0];out[(c.x0+c.bw/2)<w/2?'home':'away']=cut(c)}return out}
 function findLogo(bm,words,name,maxY){
  const first=(name||'').split(/\s+/)[0].toUpperCase().replace(/[^A-Z]/g,'');if(first.length<3)return'';
  const cands=words.filter(w=>w.bbox.y1<maxY&&w.text.toUpperCase().replace(/[^A-Z]/g,'').startsWith(first));if(!cands.length)return'';
@@ -503,7 +518,7 @@ async function ocrImage(blob){
   const words=(r.data.words||[]);const tw=words.find(x=>/^teams$/i.test(x.text)&&x.bbox.x0>W*.25);
   if(tw){const sp=Math.max(1,tw.bbox.x0-8);stage='Reading match info';const a=await w.recognize(blob,{rectangle:{left:0,top:0,width:sp,height:H}});stage='Reading teams';const b=await w.recognize(blob,{rectangle:{left:sp,top:0,width:W-sp,height:H}});pqTxt=a.data.text+'\nTEAMS\n'+b.data.text.replace(/^\s*teams\s*$/im,'');pq=parsePlayHQ(a.data.text,b.data.text)}
   else{pqTxt=r.data.text;pq=parsePlayHQ(r.data.text)}
-  try{const maxY=tw?tw.bbox.y0:H;for(const h of['home','away'])if(pq[h]&&pq[h].name)pq[h].logo=findLogo(bm,words,pq[h].name,maxY)}catch(e){}
+  try{const hl=headerLogos(bm),maxY=tw?tw.bbox.y0:H;for(const h of['home','away'])if(pq[h]&&pq[h].name)pq[h].logo=hl[h]||findLogo(bm,words,pq[h].name,maxY)||''}catch(e){}
   pqStatus('');render();toast(pq.home?'Read — check the details below':'Read, but no teams found — check the text')}
  catch(e){pqStatus('');toast('Could not read that image')}finally{await w.terminate()}}
 function pqPanel(ctx){const p=pq;
@@ -684,8 +699,12 @@ function scPanel(m){const R=F[m.fmt];
 const BCOL=['#c62828','#1565c0','#2e7d32','#6a1b9a','#ef6c00','#00838f','#ad1457','#4e342e','#283593','#558b2f'];
 const bcol=n=>{let h=0;for(const c of String(n))h=(h*31+c.charCodeAt(0))>>>0;return BCOL[h%BCOL.length]};
 const initials=(m,s)=>tshort(m,s).slice(0,3);
+const CLUBKEY=n=>String(n||'').toLowerCase().replace(/[’']/g,'').replace(/\b(mens?|womens?|boys|girls|under|u\d+|\d+(st|nd|rd|th)|first|second|third|fourth|fifth|sixth|grade|xi|division|div|gold|green|black|white|red|blue|cricket|club|cc|inc)\b/g,' ').replace(/[^a-z ]/g,' ').replace(/\s+/g,' ').trim();
+let CLUBMEM=null;const clubMem=()=>{if(CLUBMEM)return CLUBMEM;try{CLUBMEM=JSON.parse(localStorage.getItem('cnClubLogos')||'{}')}catch(e){CLUBMEM={}}if(typeof CLUBMEM!=='object'||!CLUBMEM)CLUBMEM={};
+ try{const st=store();for(const m of Object.values(st.m||{}))for(const s of['A','B']){const lg=m.logo&&m.logo[s],k=CLUBKEY(s==='A'?m.meta.home:m.meta.away);if(k&&lg&&LOGO_RE.test(lg)&&!CLUBMEM[k])CLUBMEM[k]=lg}}catch(e){}return CLUBMEM};
+const rememberLogo=(name,lg)=>{const k=CLUBKEY(name);if(!k||!lg||!LOGO_RE.test(lg))return;const M_=clubMem();M_[k]=lg;try{localStorage.setItem('cnClubLogos',JSON.stringify(M_))}catch(e){}};
 const CLUBLOGO={riverside:'icons/clubs/riverside.webp',mowbray:'icons/clubs/mowbray.webp'};
-const clubLogo=(m,s)=>{const n=((s==='A'?m.meta.home:m.meta.away)+' '+tname(m,s)).toLowerCase();for(const k in CLUBLOGO)if(n.includes(k))return CLUBLOGO[k];return''};
+const clubLogo=(m,s)=>{const raw=(s==='A'?m.meta.home:m.meta.away)||tname(m,s),k=CLUBKEY(raw),mem=clubMem();if(k&&mem[k])return mem[k];const n=(raw+' '+tname(m,s)).toLowerCase();for(const c in CLUBLOGO)if(n.includes(c))return CLUBLOGO[c];return''};
 const badge=(m,s,cls='bdg')=>{const lg=m.logo&&m.logo[s],cl=!(lg&&LOGO_RE.test(lg))&&clubLogo(m,s);if(cl)return`<span class="${cls} haslogo"><img src="${cl}" alt="${esc(tname(m,s))} logo"></span>`;return lg&&LOGO_RE.test(lg)?`<span class="${cls} haslogo"><img src="${lg}" alt="${esc(tname(m,s))} logo"></span>`:`<span class="${cls}" style="background:${bcol(tname(m,s))}">${esc(initials(m,s))}</span>`};
 function scoreOf(m,s){return m.inn[s].map((inn,k)=>inn.total!==''?{t:`${inn.total}/${wk(m,s,k)}`,o:oversStr(inn)}:null)}
 function scoreTxt(m,s){const a=scoreOf(m,s).filter(Boolean);return a.length?a.map(x=>x.t).join(' & '):''}
@@ -987,7 +1006,7 @@ function vList(){const list=Object.values(DB.m).sort((a,b)=>b.updated-a.updated)
   <div class="row"><button class="btn pri" data-a="open" data-id="${esc(m.id)}">Open</button><button class="btn" data-a="del" data-id="${esc(m.id)}">${confirmDel===m.id?'Confirm delete':'Delete'}</button></div></div>`).join('')}</div>`:'<p>No match records yet.</p>'}
  ${syncBox()}
  <div class="row" style="margin-top:14px"><button class="btn" data-a="newm">Blank match record</button><button class="btn" data-a="sample">Load Riverside v Mowbray (5 Dec)</button><button class="btn" data-a="imp">Import match file</button></div>
- <p class="small mut" style="margin-top:12px">App version 17 · 14 Dec 2026 (club logos)</p>
+ <p class="small mut" style="margin-top:12px">App version 18 · 18 Dec 2026 (logos from screenshots, hidden players)</p>
  <div id="impbox" hidden style="margin-top:10px"><input type="file" id="impf" accept=".json,application/json"><textarea class="ln" id="impt" placeholder="…or paste a copied match file here"></textarea><button class="btn pri" data-a="impgo">Import</button></div></div></section></div>`}
 function vNew(){return`<section class="pg"><div class="ph"><h2>New match record</h2><p>Import from PlayHQ, or choose a format and fill it in yourself</p></div><div class="pb">${pqPanel('new')}<div class="bar">Or start blank — choose the format</div>
  <div class="fmts">${Object.entries(F).map(([k,f])=>`<button class="${pick===k?'on':''}" data-a="pick" data-k="${k}">${esc(f.name)}</button>`).join('')}</div>
@@ -1163,7 +1182,7 @@ document.addEventListener('change',e=>{const t=e.target,m=M();if(t.id==='tsfile'
  if(t.dataset.team){const s=t.dataset.team,names=t.value.split('\n').map(x=>x.trim()).filter(Boolean);{const L0=m.pl[s],NAMES=names;m.pl[s]=names.map((n,i)=>{const old=L0.find(p=>p.n===n)||(L0[i]&&!NAMES.includes(L0[i].n)?L0[i]:{});return{n,age:old.age||'',spin:!!old.spin,no:old.no||''}})}fixInns(m);save();render();return}
  if(t.dataset.fpp){const[s2,k2]=t.dataset.fpp.split('.');m.inn[s2][+k2].fpp=t.value?+t.value:'';save();render();toast(t.value?`Floating powerplay set: ${ovr(+t.value,fppInfo(m,s2,+k2).fl)}`:'Floating powerplay cleared — automatic');return}
  if(t.dataset.vote){m.votes=m.votes||{};m.votes[t.dataset.vote]=t.value;save();render();return}
- if(t.dataset.logo&&t.files&&t.files[0]){const s2=t.dataset.logo;fileToLogo(t.files[0]).then(u=>{m.logo=m.logo||{};m.logo[s2]=u;save();render();toast('Logo added')}).catch(()=>toast('Could not read that image'));return}
+ if(t.dataset.logo&&t.files&&t.files[0]){const s2=t.dataset.logo;fileToLogo(t.files[0]).then(u=>{m.logo=m.logo||{};m.logo[s2]=u;rememberLogo(s2==='A'?m.meta.home:m.meta.away,u);save();render();toast('Logo added')}).catch(()=>toast('Could not read that image'));return}
  if(t.dataset.age){const[s,i]=t.dataset.age.split('.');m.pl[s][+i].age=t.value;save();render();return}
  if(t.dataset.calc){m.calc=m.calc||{lost:'',when:'1'};m.calc[t.dataset.calc]=t.value;save();render();return}
  if(t.id==='impf'){const r=new FileReader();r.onload=()=>{$('#impt').value=r.result};r.readAsText(t.files[0])}});
@@ -1218,8 +1237,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  case'scdrop':if(sc){sc.inns.splice(+d.j,1);scConfirm=false;render()}break;
  case'scapply':{if(!sc||!sc.inns.length)break;const bad=sc.inns.some(it=>it.rows.some(r=>r.i==='')||it.bowl.some(r=>r.i===''));if(bad){toast('Choose a player for each highlighted row (or “leave out”)');break}
   const has=sc.inns.some(it=>{const x=m.inn[it.s]?.[+it.k];return x&&(x.total!==''||x.ovs.length||x.bats.some(b=>b.how||b.r!==''))});if(has&&!scConfirm){scConfirm=true;render();break}scApply(m);break}
- case'pqcreate':{if(!pq)break;const fk=(document.getElementById('pqfmt')||{}).value||pq.fmt;for(const h of['home','away']){pq[h].short=(pq[h].short||pq[h].name.replace(/[^A-Za-z]/g,'').slice(0,3)).toUpperCase().slice(0,4)}const src={grade:pq.grade,home:pq.home.name,hs:pq.home.short,away:pq.away.name,as:pq.away.short,venue:pq.venue,date:pq.date,start:pq.start,ump:pq.ump,A:pq.home.players,B:pq.away.players};const c=pq.coaches,lg={A:pq.home.logo||'',B:pq.away.logo||''};pq=null;pqTxt='';newMatch(fk,src);M().meta.coaches=c;M().logo=lg;save();render();toast('Match record created from PlayHQ');break}
- case'pqapply':{if(!pq)break;m.logo=m.logo||{};if(pq.home.logo)m.logo.A=pq.home.logo;if(pq.away.logo)m.logo.B=pq.away.logo;const fk=(document.getElementById('pqfmt')||{}).value||pq.fmt;for(const h of['home','away']){pq[h].short=(pq[h].short||pq[h].name.replace(/[^A-Za-z]/g,'').slice(0,3)).toUpperCase().slice(0,4)}const mm=m.meta;
+ case'pqcreate':{if(!pq)break;const fk=(document.getElementById('pqfmt')||{}).value||pq.fmt;for(const h of['home','away']){pq[h].short=(pq[h].short||pq[h].name.replace(/[^A-Za-z]/g,'').slice(0,3)).toUpperCase().slice(0,4)}const src={grade:pq.grade,home:pq.home.name,hs:pq.home.short,away:pq.away.name,as:pq.away.short,venue:pq.venue,date:pq.date,start:pq.start,ump:pq.ump,A:pq.home.players,B:pq.away.players};const c=pq.coaches,lg={A:pq.home.logo||'',B:pq.away.logo||''};pq=null;pqTxt='';newMatch(fk,src);M().meta.coaches=c;M().logo=lg;rememberLogo(src.home,lg.A);rememberLogo(src.away,lg.B);save();render();toast('Match record created from PlayHQ');break}
+ case'pqapply':{if(!pq)break;m.logo=m.logo||{};if(pq.home.logo){m.logo.A=pq.home.logo;rememberLogo(pq.home.name||m.meta.home,pq.home.logo)}if(pq.away.logo){m.logo.B=pq.away.logo;rememberLogo(pq.away.name||m.meta.away,pq.away.logo)}const fk=(document.getElementById('pqfmt')||{}).value||pq.fmt;for(const h of['home','away']){pq[h].short=(pq[h].short||pq[h].name.replace(/[^A-Za-z]/g,'').slice(0,3)).toUpperCase().slice(0,4)}const mm=m.meta;
   for(const[k,v]of[['grade',pq.grade],['venue',pq.venue],['date',pq.date],['start',pq.start],['ump',pq.ump],['coaches',pq.coaches],['home',pq.home.name],['hs',pq.home.short],['away',pq.away.name],['as',pq.away.short]])if(v)mm[k]=v;
   m.fmt=fk;for(const[s2,t2]of[['A',pq.home],['B',pq.away]]){const L0=m.pl[s2],NAMES=t2.players;m.pl[s2]=t2.players.map((n,i)=>{const old=L0.find(p=>p.n===n)||(L0[i]&&!NAMES.includes(L0[i].n)?L0[i]:{});return{n,age:old.age||'',spin:!!old.spin,no:old.no||''}})}
   fixInns(m);pq=null;pqTxt='';save();render();toast('Teams and match details updated');break}
